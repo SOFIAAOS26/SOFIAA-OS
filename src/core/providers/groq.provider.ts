@@ -3,14 +3,14 @@
  *
  * Implementación del contrato LLMProvider para Groq.
  * Óptimo para: velocidad, streaming nativo, respuestas cortas.
- * Modelo: llama-3.3-70b-versatile
+ * Modelo: openai/gpt-oss-120b (reemplaza llama-3.3-70b-versatile, deprecado 08/16/26)
  */
 
 import type { LLMProvider, LLMRequest, LLMStreamChunk } from "@/core/llm.client";
 import { markRateLimited, isRateLimited } from "@/core/llm.client";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL   = "llama-3.3-70b-versatile";
+const GROQ_MODEL   = "openai/gpt-oss-120b";
 
 export class GroqProvider implements LLMProvider {
   readonly name     = "groq";

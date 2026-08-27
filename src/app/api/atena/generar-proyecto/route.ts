@@ -1,7 +1,7 @@
 /**
  * POST /api/atena/generar-proyecto
  *
- * Genera un plan de proyecto completo usando Groq (llama-3.3-70b-versatile).
+ * Genera un plan de proyecto completo usando Groq (openai/gpt-oss-120b).
  * Metodologías: PMBOK, Lean Six Sigma DMAIC/DMADV, Poka-Yoke, Kaizen.
  *
  * Body: { nombre, area, metodologia, problema, objetivo, duracionMeses, presupuesto }

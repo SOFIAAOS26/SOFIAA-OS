@@ -4,13 +4,13 @@
  * Wrapper mínimo sobre la API de Groq (compatible con OpenAI).
  * Reemplaza todas las llamadas directas a Gemini Flash.
  *
- * Modelo: llama-3.3-70b-versatile
+ * Modelo: openai/gpt-oss-120b (reemplaza llama-3.3-70b-versatile, deprecado 08/16/26)
  * Free tier: 30 RPM · 6,000 TPM · 14,400 req/día — sin tarjeta.
  * Variable de entorno requerida: GROQ_API_KEY
  */
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL    = "llama-3.3-70b-versatile";
+const MODEL    = "openai/gpt-oss-120b";
 
 interface GroqOpts {
   maxTokens?:  number;

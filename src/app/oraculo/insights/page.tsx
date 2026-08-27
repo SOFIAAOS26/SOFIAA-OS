@@ -309,7 +309,7 @@ export default function InsightsPage() {
           METODOLOGÍA
         </div>
         <p style={{ margin: 0, fontSize: 11, color: MUTED, lineHeight: 1.7 }}>
-          ORÁCULO solicita a <strong style={{ color: TEXT }}>Groq (llama-3.3-70b-versatile)</strong> que
+          ORÁCULO solicita a <strong style={{ color: TEXT }}>Groq (openai/gpt-oss-120b)</strong> que
           sintetice los patrones sistémicos entre predicciones de engines distintos.
           El motor identifica conexiones causales o de riesgo acumulado que las predicciones individuales
           no revelan. La confianza refleja la solidez de las señales subyacentes.
