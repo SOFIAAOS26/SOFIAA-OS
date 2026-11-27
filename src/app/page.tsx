@@ -511,6 +511,23 @@ export default function Home() {
       return;
     }
 
+    // Shortcuts N.E.X.O. — interceptados en cliente (DEC-013: nunca llegan al LLM)
+    if (text.toLowerCase() === "nexofia") {
+      setInput("");
+      router.push("/nexo/mi-grafo");
+      return;
+    }
+    if (text.toLowerCase() === "nexolibros") {
+      setInput("");
+      router.push("/nexo/biblioteca");
+      return;
+    }
+    if (text.toLowerCase() === "nexoperfil") {
+      setInput("");
+      router.push("/nexo/perfil");
+      return;
+    }
+
     const userMessage: Message = { role: "user", content: text };
     const updatedMessages = [...messages, userMessage];
 

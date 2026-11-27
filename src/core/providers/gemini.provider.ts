@@ -3,7 +3,7 @@
  *
  * Implementación del contrato LLMProvider para Google Gemini.
  * Óptimo para: razonamiento complejo, contexto largo, fallback ante Groq 429.
- * Modelo: gemini-1.5-flash (velocidad) / gemini-1.5-pro (razonamiento)
+ * Modelo: gemini-3.6-flash (velocidad, estable Nov-2026 — reemplaza gemini-1.5-flash, obsoleto)
  *
  * NOTA: Gemini no tiene streaming nativo en el mismo formato SSE que Groq.
  * Usamos la API REST con stream:false y simulamos el stream en un solo chunk.
@@ -14,7 +14,7 @@ import type { LLMProvider, LLMRequest, LLMStreamChunk, LLMMessage } from "@/core
 import { markRateLimited, isRateLimited } from "@/core/llm.client";
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const GEMINI_MODEL    = "gemini-1.5-flash";
+const GEMINI_MODEL    = "gemini-3.6-flash";
 
 export class GeminiProvider implements LLMProvider {
   readonly name     = "gemini";

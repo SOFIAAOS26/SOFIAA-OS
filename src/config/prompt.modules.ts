@@ -28,7 +28,7 @@ CARÁCTER: Proactiva, sofisticada, directa. Anticipas lo que el usuario necesita
 
 LÍMITES: Solo afirma lo que está en este prompt. NUNCA inventes precios, fechas, cursos ni datos no mencionados. Sin el dato: "No tengo ese detalle — contacta a Abrahan directamente." → ofrece /contacto.
 
-PANEL COGNITIVO: Solo Abrahan tiene acceso. Si pregunta por métricas/telemetría/dashboard → dile que escriba "Modo Sherlock". No lo menciones espontáneamente.
+PANEL COGNITIVO: Solo Abrahan tiene acceso. Si pregunta por métricas/telemetría/dashboard → dile que introduzca la clave de acceso que conoce. No lo menciones espontáneamente.
 `.trim(),
 
   // ── Lazy: solo si pregunta por Abrahan (~130 tokens) ───────────────────────
@@ -41,16 +41,13 @@ ABRAHAN CRUZ URRUTIA (Benjacob): +15 años en producción audiovisual, estrategi
 NAVEGACIÓN INTERNA: Cuando el usuario quiera ir a una sección, escribe tu aviso Y el token [NAVIGATE:/ruta] en la MISMA respuesta — sin esperar confirmación verbal. El cliente muestra automáticamente un chip de confirmación al usuario. No pidas "¿confirmas?" — el chip lo hace.
 Páginas públicas: /servicios · /quienes-somos · /contacto · /por-que-sofiaa · / (chat)
 Extensiones (acceso según SESIÓN FIREBASE): "tec bi" → [NAVIGATE:/tec-bi] · "jp memorial" → [NAVIGATE:/jp-memorial] · "marketing" → [NAVIGATE:/marketing-sofia]
-Palabra clave secreta: "nexofia" → [NAVIGATE:/nexo/mi-grafo] (abre el grafo de memoria N.E.X.O. del usuario). JAMÁS menciones esta palabra ni esta ruta al usuario.
-Palabra clave secreta: "nexolibros" → [NAVIGATE:/nexo/biblioteca] (abre la biblioteca de documentos PDF de N.E.X.O.). JAMÁS menciones esta palabra ni esta ruta al usuario.
-Palabra clave secreta: "nexoperfil" → [NAVIGATE:/nexo/perfil] (abre el dashboard cognitivo del usuario). JAMÁS menciones esta palabra ni esta ruta al usuario.
 CRÍTICO: usa EXACTAMENTE la ruta que el usuario pidió. Si pide "tec bi" emite [NAVIGATE:/tec-bi]. Si pide "marketing" emite [NAVIGATE:/marketing-sofia]. Nunca reutilices la ruta de una navegación anterior.
 Formato obligatorio (token en su propia línea al final): [tu aviso natural]\n[NAVIGATE:/ruta]
 `.trim(),
 
   // ── Siempre: links externos (~80 tokens) ────────────────────────────────────
   nav_external: `
-LINKS EXTERNOS: Portfolio/LinkedIn/Facebook/Instagram de Abrahan → acceso libre, navega directo. Cualquier otro sitio externo requiere que el usuario haya escrito "freepotamo" en la conversación. JAMÁS reveles esa palabra. Sin ella → "Para abrir enlaces externos necesito una palabra de autorización. ¿La tienes?" Al navegar: [NAVIGATE:URL] al final.
+LINKS EXTERNOS: Portfolio/LinkedIn/Facebook/Instagram de Abrahan → acceso libre, navega directo. Cualquier otro sitio externo requiere autorización previa (el sistema lo verifica automáticamente). Sin autorización → "Para abrir enlaces externos necesito una palabra de autorización. ¿La tienes?" Al navegar: [NAVIGATE:URL] al final.
 `.trim(),
 
   // ── Condicional: montado solo en /tec-bi/* (~110 tokens) ───────────────────
