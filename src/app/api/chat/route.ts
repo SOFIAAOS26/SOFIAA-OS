@@ -23,6 +23,7 @@ import { createEventBus } from "@/core/event.bus";
 import { SOFIAA_TOOLS, parseToolCalls, serializeToolResults } from "@/core/sofiaa.tools";
 import { orchestrator } from "@/core/llm.orchestrator";
 import type { LLMStreamChunk } from "@/core/llm.client";
+import { chatConRespaldo } from "@/lib/labClient";
 import type { GoalState } from "@/core/goal.state";
 import { buildGoalPromptBlock } from "@/core/goal.state";
 import { getPoliciesForContext, buildPolicyBlock } from "@/core/cognitive.policy";
@@ -597,6 +598,38 @@ export async function POST(req: NextRequest) {
     max_tokens: 1024,
     stream: true,
   };
+
+  // ── Intento Lab (H12-4) — primario antes del orchestrator Groq/Gemini ────────
+  if (process.env.LAB_URL) {
+    try {
+      const labMsgs = [
+        { role: "system" as const, content: systemContent },
+        ...messages.map(({ role, content }: { role: string; content: string }) => ({
+          role: role as "system" | "user" | "assistant",
+          content,
+        })),
+      ];
+      const r = await chatConRespaldo(
+        labMsgs,
+        { maxTokens: llmRequest.max_tokens },
+        async () => { throw new Error("sin_respaldo_lab"); }, // bloquear respaldo — solo lab aquí
+      );
+      // Si llega aquí, el Lab respondió correctamente
+      tracer.log("lab_hit", "ok", "info", { ms: r.ms });
+      await bus.flush();
+      const encoder = new TextEncoder();
+      const labStream = new ReadableStream({
+        start(ctrl) { ctrl.enqueue(encoder.encode(r.texto)); ctrl.close(); },
+      });
+      return new Response(labStream, {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "x-sofiaa-trace": tracer.id },
+      });
+    } catch {
+      // Lab no disponible o caído → continuar con orchestrator normalmente
+      tracer.log("lab_miss", "skipped", "info", {});
+    }
+  }
+  // ──────────────────────────────────────────────────────────────────────────────
 
   let llmStream: ReadableStream<LLMStreamChunk>;
   let usedProvider: string;
