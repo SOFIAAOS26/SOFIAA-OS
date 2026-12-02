@@ -80,6 +80,64 @@ const LOADING_MSGS = [
   "Finalizando plan de proyecto…",
 ];
 
+// ── Campo de formulario helper ────────────────────────────────────────────
+// Definido FUERA del componente: declarado dentro, React lo trata como un tipo
+// nuevo en cada render, desmonta el <input> y se pierde el foco en cada tecla.
+function Field({
+  label, name, type = "text", placeholder, required, as,
+  options, form, setForm,
+}: {
+  label:        string;
+  name:         keyof FormData;
+  type?:        string;
+  placeholder?: string;
+  required?:    boolean;
+  as?:          "textarea" | "select";
+  options?:     { value: string; label: string }[];
+  form:         FormData;
+  setForm:      React.Dispatch<React.SetStateAction<FormData>>;
+}) {
+  const inputStyle: React.CSSProperties = {
+    width: "100%", background: BG, border: `1px solid ${BORDER}`,
+    borderRadius: 8, padding: "9px 12px", color: TEXT,
+    fontSize: 13, outline: "none", boxSizing: "border-box",
+    fontFamily: "inherit",
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+      <label style={{ fontSize: 11, fontWeight: 700, color: MUTED, letterSpacing: "0.5px" }}>
+        {label}{required && <span style={{ color: RED }}> *</span>}
+      </label>
+      {as === "textarea" ? (
+        <textarea
+          rows={3}
+          value={form[name]}
+          onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))}
+          placeholder={placeholder}
+          style={{ ...inputStyle, resize: "vertical", minHeight: 72 }}
+        />
+      ) : as === "select" ? (
+        <select
+          value={form[name]}
+          onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))}
+          style={{ ...inputStyle }}
+        >
+          {options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      ) : (
+        <input
+          type={type}
+          value={form[name]}
+          onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))}
+          placeholder={placeholder}
+          style={inputStyle}
+        />
+      )}
+    </div>
+  );
+}
+
 // ── Componente principal ──────────────────────────────────────────────────────
 export default function NuevoProyectoPage() {
   const router = useRouter();
@@ -252,60 +310,6 @@ export default function NuevoProyectoPage() {
     }
   };
 
-  // ── Campo de formulario helper ────────────────────────────────────────────
-  const Field = ({
-    label, name, type = "text", placeholder, required, as,
-    options,
-  }: {
-    label:        string;
-    name:         keyof FormData;
-    type?:        string;
-    placeholder?: string;
-    required?:    boolean;
-    as?:          "textarea" | "select";
-    options?:     { value: string; label: string }[];
-  }) => {
-    const inputStyle: React.CSSProperties = {
-      width: "100%", background: BG, border: `1px solid ${BORDER}`,
-      borderRadius: 8, padding: "9px 12px", color: TEXT,
-      fontSize: 13, outline: "none", boxSizing: "border-box",
-      fontFamily: "inherit",
-    };
-
-    return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-        <label style={{ fontSize: 11, fontWeight: 700, color: MUTED, letterSpacing: "0.5px" }}>
-          {label}{required && <span style={{ color: RED }}> *</span>}
-        </label>
-        {as === "textarea" ? (
-          <textarea
-            rows={3}
-            value={form[name]}
-            onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))}
-            placeholder={placeholder}
-            style={{ ...inputStyle, resize: "vertical", minHeight: 72 }}
-          />
-        ) : as === "select" ? (
-          <select
-            value={form[name]}
-            onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))}
-            style={{ ...inputStyle }}
-          >
-            {options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        ) : (
-          <input
-            type={type}
-            value={form[name]}
-            onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))}
-            placeholder={placeholder}
-            style={inputStyle}
-          />
-        )}
-      </div>
-    );
-  };
-
   // ── NPR color ─────────────────────────────────────────────────────────────
   const nprColor = (npr: number) =>
     npr > 200 ? RED : npr > 100 ? YELLOW : GREEN;
@@ -400,6 +404,8 @@ export default function NuevoProyectoPage() {
 
             {/* Nombre */}
             <Field
+              form={form}
+              setForm={setForm}
               label="Nombre del proyecto"
               name="nombre"
               placeholder="Ej: Reducción de Scrap en Línea 3"
@@ -409,6 +415,8 @@ export default function NuevoProyectoPage() {
             {/* Área + Metodología */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
               <Field
+                form={form}
+                setForm={setForm}
                 label="Área / Proceso"
                 name="area"
                 as="select"
@@ -425,6 +433,8 @@ export default function NuevoProyectoPage() {
                 ]}
               />
               <Field
+                form={form}
+                setForm={setForm}
                 label="Metodología"
                 name="metodologia"
                 as="select"
@@ -437,6 +447,8 @@ export default function NuevoProyectoPage() {
 
             {/* Problema */}
             <Field
+              form={form}
+              setForm={setForm}
               label="Problema detectado"
               name="problema"
               as="textarea"
@@ -446,6 +458,8 @@ export default function NuevoProyectoPage() {
 
             {/* Objetivo */}
             <Field
+              form={form}
+              setForm={setForm}
               label="Objetivo deseado"
               name="objetivo"
               as="textarea"
@@ -455,18 +469,24 @@ export default function NuevoProyectoPage() {
             {/* Duración + Presupuesto + Responsable */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.5fr", gap: 16 }}>
               <Field
+                form={form}
+                setForm={setForm}
                 label="Duración (meses)"
                 name="duracionMeses"
                 type="number"
                 placeholder="6"
               />
               <Field
+                form={form}
+                setForm={setForm}
                 label="Presupuesto (MXN)"
                 name="presupuesto"
                 type="number"
                 placeholder="250000"
               />
               <Field
+                form={form}
+                setForm={setForm}
                 label="Black Belt / Responsable"
                 name="responsable"
                 placeholder="Nombre del líder del proyecto"
