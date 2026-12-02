@@ -337,7 +337,8 @@ export default function DirectorPage() {
                         return order[a.urgencia] - order[b.urgencia];
                       })
                       .map((rec, i) => {
-                        const urg  = URGENCIA_META[rec.urgencia];
+                        // El LLM puede devolver "Alta", "alta" o nada: nunca indexar sin fallback
+                        const urg  = URGENCIA_META[rec.urgencia] ?? URGENCIA_META.MEDIA;
                         const tipo = TIPO_META[rec.tipo] ?? { icon: "•", label: rec.tipo };
                         return (
                           <div

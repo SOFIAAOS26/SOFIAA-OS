@@ -26,6 +26,13 @@ function hoy(): string {
   return new Date().toISOString().split("T")[0];
 }
 
+// ── Normaliza la urgencia que devuelve el LLM ("Alta", "alta", undefined…) ────
+
+function normUrgencia(u: unknown): "ALTA" | "MEDIA" | "BAJA" {
+  const v = String(u ?? "").trim().toUpperCase();
+  return v === "ALTA" || v === "BAJA" ? v : "MEDIA";
+}
+
 // ── Análisis de fatiga simple ─────────────────────────────────────────────────
 
 function detectarFatiga(goals: BrandGoal[], memories: CreativeMemory[]) {
@@ -174,7 +181,11 @@ export async function POST(req: NextRequest) {
         };
         recomendaciones = (parsed.recomendaciones ?? []).map((r) => ({
           ...r,
-          accionada: false,
+          clienteId:     r.clienteId     ?? "",
+          clienteNombre: r.clienteNombre ?? "",
+          descripcion:   r.descripcion   ?? "",
+          urgencia:      normUrgencia(r.urgencia),
+          accionada:     false,
         }));
         oportunidades = parsed.oportunidades ?? [];
       } catch {

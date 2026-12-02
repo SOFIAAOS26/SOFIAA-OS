@@ -126,8 +126,9 @@ async function generateBriefForWorkspace(workspaceId: string): Promise<boolean> 
       clienteId:    r.clienteId    ?? "",
       clienteNombre: r.clienteNombre ?? "",
       tipo:         r.tipo         ?? "ESCALAR",
-      descripcion:  r.descripcion,
-      urgencia:     r.urgencia,
+      descripcion:  r.descripcion ?? "",
+      urgencia:     String(r.urgencia ?? "").toUpperCase() === "ALTA" ? "ALTA"
+                  : String(r.urgencia ?? "").toUpperCase() === "BAJA" ? "BAJA" : "MEDIA",
       accionada:    false,
     })),
     oportunidades: (parsed.oportunidades ?? []).map((o) => ({
