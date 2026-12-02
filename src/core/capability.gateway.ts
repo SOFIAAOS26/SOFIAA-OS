@@ -38,18 +38,22 @@ export interface GatewayExecuteResult {
 
 // ── Rate limiter simple (por sesión, en memoria) ──────────────────────────
 
-const sessionCallCounts = new Map<string, number>();
-const MAX_CALLS_PER_SESSION = 10;
-
-function getSessionKey(userId: string): string {
-  return userId;
-}
+// C-16: antes el contador nunca se reiniciaba (bloqueo permanente por instancia tras
+// 10 llamadas) y todos los anónimos compartían la clave "anonymous". Ventana deslizante.
+const sessionCalls = new Map<string, number[]>();
+const MAX_CALLS_PER_WINDOW = 10;
+const WINDOW_MS            = 10 * 60 * 1000;
+const MAX_AUDIT_ENTRIES    = 500;
 
 function checkRateLimit(userId: string): boolean {
-  const key  = getSessionKey(userId);
-  const count = sessionCallCounts.get(key) ?? 0;
-  if (count >= MAX_CALLS_PER_SESSION) return false;
-  sessionCallCounts.set(key, count + 1);
+  const now    = Date.now();
+  const recent = (sessionCalls.get(userId) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= MAX_CALLS_PER_WINDOW) {
+    sessionCalls.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  sessionCalls.set(userId, recent);
   return true;
 }
 
@@ -108,6 +112,9 @@ export class CapabilityGateway {
       reason:    authResult.reason,
       timestamp: Date.now(),
     });
+    if (this.auditLog.length > MAX_AUDIT_ENTRIES) {
+      this.auditLog.splice(0, this.auditLog.length - MAX_AUDIT_ENTRIES); // C-16: sin crecimiento ilimitado
+    }
 
     if (!authResult.allowed) {
       throw new Error(`[CapabilityGateway] Acceso denegado: ${authResult.reason}`);
