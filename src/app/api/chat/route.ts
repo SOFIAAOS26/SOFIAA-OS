@@ -49,6 +49,7 @@ import type { ExtensionContext } from "@/types/sofiaa-platform";
 import { adminDb }               from "@/lib/firebase-admin";
 import type { OraclePrediction } from "@/types/oraculo";
 import { getApoloContext, buildApoloBlock } from "@/core/apolo";
+import { getServerSession }      from "@/lib/auth-server";
 
 // ── Registro de providers (módulo, se ejecuta una vez) ────────────────────
 const _useMock = process.env.NEXT_PUBLIC_MOCK_CAPABILITIES === "true";
@@ -272,10 +273,8 @@ export async function POST(req: NextRequest) {
     detectedGoal,
     activePath,
     extensionData,
-    userRole,
     activeGoal,
     graphContext,
-    userId,
     agentMode,
   }: {
     messages:          Message[];
@@ -290,6 +289,11 @@ export async function POST(req: NextRequest) {
     userId?:           string | null;
     agentMode?:        boolean;
   } = await req.json();
+
+  // ── C-01: identidad y rol verificados en servidor (ignora userId/userRole del body) ──
+  const session  = await getServerSession(req);
+  const userId   = session?.uid  ?? null;
+  const userRole = session?.role ?? null;
 
   if (!messages || !Array.isArray(messages)) {
     return new Response(JSON.stringify({ error: "Mensajes inválidos" }), { status: 400 });
