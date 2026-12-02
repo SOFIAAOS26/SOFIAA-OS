@@ -103,19 +103,28 @@ async function handleCrearBrief(
     const { getAdminDb } = await import("@/lib/firebase-admin");
     const db = getAdminDb();
 
-    const docRef = db.collection("tec_bi_briefs").doc();
+    // La UI de TEC BI (src/lib/firestore/briefs.ts) lee la colección raíz "briefs"
+    // ordenada por createdAt: "tec_bi_briefs"/"creadoEn" dejaban el brief invisible.
+    const docRef = db.collection("briefs").doc();
+    const now    = Timestamp.now();
+    const limite = fechaLimite ? new Date(fechaLimite) : null;
     const brief = {
-      id: docRef.id,
       titulo,
-      tipo,
-      responsable,
-      fechaLimite: fechaLimite ?? null,
-      descripcion: descripcion ?? "",
-      estado: "pendiente",
-      avance: 0,
-      creadoPor: ctx.userId ?? "sofiaa",
-      traceId: ctx.traceId,
-      creadoEn: Timestamp.now(),
+      tipoProyecto:        "Otro",
+      tipoSolicitado:      tipo,
+      clienteId:           "",
+      descripcion:         descripcion ?? "",
+      entregables:         [],
+      requisitosTecnicos:  "",
+      referencias:         "",
+      contactoSolicitante: responsable ?? "",
+      fechaSolicitud:      now,
+      fechaLimite:         limite && !isNaN(limite.getTime()) ? Timestamp.fromDate(limite) : now,
+      estado:              "Recibido",
+      creadoPor:           ctx.userId ?? "sofiaa",
+      traceId:             ctx.traceId,
+      createdAt:           now,
+      updatedAt:           now,
     };
 
     await docRef.set(brief);
@@ -151,7 +160,7 @@ async function handleActualizarProyecto(
     if (avance !== undefined) update.avance = avance;
     if (nota) update.ultimaNota = nota;
 
-    await db.collection("tec_bi_proyectos").doc(proyectoId).update(update);
+    await db.collection("proyectos").doc(proyectoId).update(update);
     console.log(`[TEC-BI][TOOL] actualizar_proyecto OK: ${proyectoId}`);
     return { ok: true, proyectoId, cambios: { estado, avance } };
   } catch (err) {
@@ -178,7 +187,7 @@ async function handleSincronizarMonday(
       // push: enviar el proyecto a Monday como nuevo item
       const { getAdminDb } = await import("@/lib/firebase-admin");
       const db = getAdminDb();
-      const snap = await db.collection("tec_bi_proyectos").doc(proyectoId).get();
+      const snap = await db.collection("proyectos").doc(proyectoId).get();
       const proyecto = snap.data();
       if (!proyecto) throw new Error(`Proyecto ${proyectoId} no encontrado`);
       result = await pushProyectoToMonday({
