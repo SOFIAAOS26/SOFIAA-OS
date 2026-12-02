@@ -11,10 +11,15 @@
 
 import { NextRequest } from "next/server";
 import { callGroq }    from "@/lib/groq";
+import { getServerSession } from "@/lib/auth-server";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  // C-22: requiere sesión (antes: proxy LLM abierto)
+  const session = await getServerSession(req);
+  if (!session) return Response.json({ error: "No autorizado" }, { status: 401 });
+
   let data: string, instruction: string;
   try {
     ({ data, instruction } = await req.json());
@@ -43,9 +48,7 @@ Responde en español, máximo 300 palabras, sin preámbulos ni meta-comentarios.
     return Response.json({ analysis });
 
   } catch (err) {
-    return Response.json(
-      { error: `Error: ${err instanceof Error ? err.message : String(err)}` },
-      { status: 502 }
-    );
+    console.error("[analyze] error:", err); // C-22: detalle solo en el log
+    return Response.json({ error: "No se pudo generar el análisis" }, { status: 502 });
   }
 }
