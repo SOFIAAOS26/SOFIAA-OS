@@ -622,33 +622,57 @@ export async function POST(req: NextRequest) {
   };
 
   // ── Intento Lab (H12-4) — primario antes del orchestrator Groq/Gemini ────────
-  if (process.env.LAB_URL) {
+  // C-07: el laboratorio no soporta function calling. Si la petición necesita tools
+  // (extensión activa, capabilities de admin o tools de extensión) se va directo al
+  // orchestrator. El motivo del fallo del lab ya no se pierde y la respuesta se etiqueta.
+  const needsTools = !!activeExtId || isAdmin || extToolDefs.length > 0;
+  if (process.env.LAB_URL && !needsTools) {
+    const LAB_MISS = "__lab_miss__";
     try {
       const labMsgs = [
         { role: "system" as const, content: systemContent },
-        ...messages.map(({ role, content }: { role: string; content: string }) => ({
-          role: role as "system" | "user" | "assistant",
-          content,
-        })),
+        ...messages.map(({ role, content }) => ({ role, content })),
       ];
-      const r = await chatConRespaldo(
-        labMsgs,
-        { maxTokens: llmRequest.max_tokens },
-        async () => { throw new Error("sin_respaldo_lab"); }, // bloquear respaldo — solo lab aquí
-      );
-      // Si llega aquí, el Lab respondió correctamente
-      tracer.log("lab_hit", "ok", "info", { ms: r.ms });
-      await bus.flush();
-      const encoder = new TextEncoder();
-      const labStream = new ReadableStream({
-        start(ctrl) { ctrl.enqueue(encoder.encode(r.texto)); ctrl.close(); },
+      const r = await chatConRespaldo(labMsgs, { maxTokens: llmRequest.max_tokens }, async () => LAB_MISS);
+
+      if (r.fuente === "lab" && r.texto.trim().length > 0) {
+        tracer.log("lab_hit", "ok", "info", { ms: r.ms });
+        bus.dispatch("stream_finished", {
+          response: r.texto,
+          goal:     detectedGoal,
+          ext:      activeExtId,
+          traceMs:  tracer.elapsedMs,
+          provider: "lab",
+        });
+        bus.flush().catch(() => {});
+        if (userId && userId !== "anonymous" && nexoNodeIds.length > 0) {
+          attendNexoNodes(userId, nexoNodeIds).catch(() => {});
+        }
+        if (userId && userId !== "anonymous") {
+          updateCognitiveProfile(userId, cognitiveSignals).catch(() => {});
+        }
+        themisEvaluateResponse(r.texto, policyCtx, userId ?? "anonymous", tracer.id).catch(() => {});
+
+        const labStream = new ReadableStream({
+          start(ctrl) { ctrl.enqueue(encoder.encode(r.texto)); ctrl.close(); },
+        });
+        return new Response(labStream, {
+          headers: {
+            "Content-Type":        "text/plain; charset=utf-8",
+            "x-sofiaa-trace":      tracer.id,
+            "x-sofiaa-provider":   "lab",
+            "x-sofiaa-tasktype":   "query",
+            "x-sofiaa-confidence": "1.00",
+          },
+        });
+      }
+      tracer.log("lab_miss", "skipped", "info", {
+        motivo: r.fuente === "lab" ? "respuesta_vacia" : r.motivo,
+        estado: r.estado,
+        ms:     r.ms,
       });
-      return new Response(labStream, {
-        headers: { "Content-Type": "text/plain; charset=utf-8", "x-sofiaa-trace": tracer.id },
-      });
-    } catch {
-      // Lab no disponible o caído → continuar con orchestrator normalmente
-      tracer.log("lab_miss", "skipped", "info", {});
+    } catch (err) {
+      tracer.log("lab_miss", "skipped", "info", { motivo: "excepcion", error: String(err).slice(0, 120) });
     }
   }
   // ──────────────────────────────────────────────────────────────────────────────
