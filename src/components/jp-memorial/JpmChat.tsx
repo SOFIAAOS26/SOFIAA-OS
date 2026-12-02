@@ -60,7 +60,9 @@ export default function JpmChat() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: updated,
-          extensionContext: jpMemorialExtension.contextBlock,
+          // /api/chat lee `extensionData` y `activePath`; `extensionContext` se descartaba
+          extensionData: jpMemorialExtension.contextBlock,
+          activePath:    "/jp-memorial",
         }),
       });
 
