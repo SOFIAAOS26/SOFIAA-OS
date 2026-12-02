@@ -49,13 +49,25 @@ export class GeminiProvider implements LLMProvider {
       body.systemInstruction = { parts: [{ text: systemInstruction }] };
     }
 
-    const url = `${GEMINI_API_BASE}/${GEMINI_MODEL}:generateContent?key=${this.apiKey}`;
+    // C-09: la clave va en header (no en la URL, que acaba en logs) y hay timeout acotado.
+    const url = `${GEMINI_API_BASE}/${GEMINI_MODEL}:generateContent`;
+    const ctrl  = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), Number(process.env.GEMINI_TIMEOUT_MS ?? 15000));
 
-    const response = await fetch(url, {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify(body),
-    });
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method:  "POST",
+        signal:  ctrl.signal,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": this.apiKey },
+        body:    JSON.stringify(body),
+      });
+    } catch (err) {
+      clearTimeout(timer);
+      markRateLimited(this.name, 30);
+      throw new Error(`GEMINI_TIMEOUT_OR_NETWORK: ${err instanceof Error ? err.name : "error"}`);
+    }
+    clearTimeout(timer);
 
     if (response.status === 429) {
       markRateLimited(this.name, 60);
@@ -67,7 +79,11 @@ export class GeminiProvider implements LLMProvider {
     }
 
     const json = await response.json();
-    const text = json.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    const parts = (json.candidates?.[0]?.content?.parts ?? []) as Array<{ text?: string }>;
+    const text  = parts.map((p) => p.text ?? "").join("");
+    // C-09: respuesta vacía (bloqueo de seguridad, MAX_TOKENS sin texto, etc.) →
+    // error para que el orchestrator entregue su mensaje controlado en vez de un 200 vacío.
+    if (!text) throw new Error(`GEMINI_EMPTY:${json.candidates?.[0]?.finishReason ?? "none"}`);
 
     // Emitir como stream de un solo chunk (compatible con el contrato)
     return new ReadableStream<LLMStreamChunk>({
