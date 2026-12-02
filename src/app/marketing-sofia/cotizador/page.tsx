@@ -156,7 +156,7 @@ export default function CotizadorPage() {
   const toggleSmm = (id: string) => setSmmSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const smmActive    = SMM_SERVICES.filter((s) => smmSel.has(s.id));
   const hrsTotal     = smmActive.reduce((s, x) => s + x.hrs, 0);
-  const honorarios   = smmActive.reduce((s, x) => s + x.base * (meses >= 6 ? 1.05 : 1), 0);
+  const honorarios   = smmActive.reduce((s, x) => s + x.base * (meses >= 6 ? 0.95 : 1), 0);
   const totalMes     = honorarios + invPubli;
   const totalCtrt    = totalMes * meses;
   const tarifaHr     = hrsTotal > 0 ? honorarios / hrsTotal : 0;
@@ -289,7 +289,7 @@ export default function CotizadorPage() {
                       </div>
                       <div style={{ textAlign:"right" }}>
                         <p style={{ margin:0, fontSize:13, fontWeight:700, color:on?GRN:"#9CA3AF" }}>
-                          {fmt(s.base)}{meses>=6&&on?<span style={{ fontSize:10, color:P }}> → {fmt(Math.round(s.base*1.05))}</span>:""}
+                          {fmt(s.base)}{meses>=6&&on?<span style={{ fontSize:10, color:P }}> → {fmt(Math.round(s.base*0.95))}</span>:""}
                         </p>
                         <p style={{ margin:0, fontSize:9, color:"#C4B5FD" }}>por mes</p>
                       </div>
