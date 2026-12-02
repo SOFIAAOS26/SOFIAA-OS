@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const engine = searchParams.get("engine");  // filtro opcional
   const metric = searchParams.get("metric");  // filtro opcional
-  const limit  = Math.min(parseInt(searchParams.get("limit") ?? "20"), 100);
+  const limit  = Math.min(Math.max(parseInt(searchParams.get("limit") ?? "20", 10) || 20, 1), 100);
 
   try {
     let query = adminDb

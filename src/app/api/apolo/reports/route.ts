@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const type   = searchParams.get("type");
   const status = searchParams.get("status");
-  const limit  = Math.min(parseInt(searchParams.get("limit") ?? "20"), 50);
+  const limit  = Math.min(Math.max(parseInt(searchParams.get("limit") ?? "20", 10) || 20, 1), 50);
 
   try {
     let q = adminDb
