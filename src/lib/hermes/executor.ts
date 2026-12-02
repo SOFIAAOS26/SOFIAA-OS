@@ -216,10 +216,15 @@ export async function executeAction(
         errorCode: "THEMIS_BLOCK",
       };
     }
-  } catch {
-    // THEMIS nunca debe bloquear la ejecución por un error interno propio
-    // Si el gate falla por error técnico, ejecutamos con advertencia.
-    console.warn("[HERMES][executor] THEMIS gate failed — ejecutando sin evaluación", actionId);
+  } catch (err) {
+    // Fail-closed: si THEMIS no puede evaluar, la acción NO cruza al mundo real.
+    // Queda en "aprobada" para reintentarse cuando THEMIS vuelva a responder.
+    console.error("[HERMES][executor] THEMIS gate failed — ejecución abortada", actionId, err);
+    return {
+      exito:     false,
+      mensaje:   "THEMIS no pudo evaluar la acción; ejecución abortada. Reintenta más tarde.",
+      errorCode: "THEMIS_UNAVAILABLE",
+    };
   }
 
   // 4. Reclamar la acción (transacción) — si otra petición ya la tomó, abortar
