@@ -51,6 +51,12 @@ import type { OraclePrediction } from "@/types/oraculo";
 import { getApoloContext, buildApoloBlock } from "@/core/apolo";
 import { getServerSession }      from "@/lib/auth-server";
 
+// C-28: presupuesto de tiempo explícito. Peor caso actual: lab (LAB_TIMEOUT_MS=25 s)
+// + Groq (9 s) + Gemini (15 s tras C-09) + re-run de capability. Sin esto, el límite
+// por defecto de la plataforma puede cortar la función a mitad del stream.
+export const runtime     = "nodejs";
+export const maxDuration = 60;
+
 // ── Registro de providers (módulo, se ejecuta una vez) ────────────────────
 const _useMock = process.env.NEXT_PUBLIC_MOCK_CAPABILITIES === "true";
 capabilityRuntime.registerProvider(_useMock ? mockProvider : firestoreProvider);
