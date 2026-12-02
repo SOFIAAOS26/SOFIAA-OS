@@ -19,36 +19,22 @@ export class FirestoreProvider implements DataProvider {
     config:  Record<string, unknown>,
     params?: Record<string, unknown>
   ): Promise<unknown[]> {
-    const { db } = await import("@/lib/firebase");
-    const {
-      collection,
-      getDocs,
-      query,
-      where,
-      limit,
-      orderBy,
-    } = await import("firebase/firestore");
+    // C-15: el SDK cliente en el servidor corre sin request.auth → firestore.rules
+    // niega todas las lecturas y cada capability terminaba en "No pude obtener los datos".
+    // Se usa Admin SDK. REQUIERE C-01 (rol verificado) y C-14 (allowlist) aplicados antes.
+    const { getAdminDb } = await import("@/lib/firebase-admin");
 
     const col = config.collection as string;
     if (!col) throw new Error("[FirestoreProvider] config.collection es requerido");
 
-    // Construir query base con límite de seguridad
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const constraints: any[] = [limit(MAX_RECORDS)];
-
-    // Filtro por campo si el LLM lo declaró
+    let q: import("firebase-admin/firestore").Query = getAdminDb().collection(col);
     if (params?.campo && params?.valor !== undefined) {
-      constraints.unshift(where(params.campo as string, "==", params.valor));
+      q = q.where(String(params.campo), "==", params.valor);
     }
-
-    // Ordenar por campo si se especificó
     if (params?.ordenarPor) {
-      const dir = (params.orden as string) === "desc" ? "desc" : "asc";
-      constraints.unshift(orderBy(params.ordenarPor as string, dir));
+      q = q.orderBy(String(params.ordenarPor), (params.orden as string) === "desc" ? "desc" : "asc");
     }
-
-    const q = query(collection(db, col), ...constraints);
-    const snap = await getDocs(q);
+    const snap = await q.limit(MAX_RECORDS).get();
 
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
