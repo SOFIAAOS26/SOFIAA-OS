@@ -20,6 +20,8 @@ import {
   createGoalState,
   updateGoalState,
 } from "@/lib/prometeo/firestore";
+import { subscribeClientes } from "@/lib/marketing/firestore";
+import type { SmmCliente } from "@/lib/marketing/types";
 import type {
   BrandGoal,
   TipoObjetivo,
@@ -231,6 +233,7 @@ export default function ObjetivosPage() {
 
   // ── Detail panel ──────────────────────────────────────────────────────────
   const [selectedGoal, setSelectedGoal] = useState<BrandGoal | null>(null);
+  const [clientes, setClientes] = useState<SmmCliente[]>([]);
 
   // ── Subscribe goals ───────────────────────────────────────────────────────
   useEffect(() => {
@@ -240,6 +243,12 @@ export default function ObjetivosPage() {
       setLoading(false);
     });
     return unsub;
+  }, [activeWorkspaceId]);
+
+  // Clientes reales del workspace → el objetivo queda vinculado por clienteId
+  useEffect(() => {
+    if (!activeWorkspaceId) return;
+    return subscribeClientes(activeWorkspaceId, setClientes);
   }, [activeWorkspaceId]);
 
   // ── Wizard helpers ────────────────────────────────────────────────────────
@@ -331,6 +340,7 @@ export default function ObjetivosPage() {
       resetWizard();
     } catch (err) {
       console.error("[PROMETEO][OBJETIVOS] Error guardando objetivo:", err);
+      alert(`No se pudo guardar el objetivo: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSaving(false);
     }
@@ -633,8 +643,27 @@ export default function ObjetivosPage() {
                   </div>
                   <div style={{ fontSize: 12, color: MUTED, marginBottom: 16 }}>Detalles del objetivo</div>
                   <div style={{ display: "grid", gap: 12 }}>
+                    <div>
+                      <label style={{ fontSize: 11, color: MUTED, fontWeight: 700, letterSpacing: "0.5px", display: "block", marginBottom: 4 }}>
+                        CLIENTE *
+                      </label>
+                      <select
+                        value={wiz.clienteId}
+                        onChange={(e) => {
+                          const c = clientes.find((x) => x.id === e.target.value);
+                          setWiz((prev) => ({ ...prev, clienteId: e.target.value, clienteNombre: c?.nombre ?? "" }));
+                        }}
+                        style={{
+                          width: "100%", background: BG, border: `1px solid ${BORDER}`,
+                          borderRadius: 8, padding: "9px 12px", color: TEXT, fontSize: 13,
+                          outline: "none", boxSizing: "border-box",
+                        }}
+                      >
+                        <option value="">Selecciona un cliente…</option>
+                        {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                      </select>
+                    </div>
                     {[
-                      { label: "Cliente", key: "clienteNombre" as const, placeholder: "Nombre del cliente" },
                       { label: "Título del objetivo", key: "titulo" as const, placeholder: "ej. Aumentar ROAS a 4.5x en 60 días" },
                       { label: "Meta KPI", key: "metaKPI" as const, placeholder: "ej. 50 leads mensuales" },
                     ].map((f) => (
@@ -727,7 +756,11 @@ export default function ObjetivosPage() {
                   </div>
                   <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
                     <button onClick={() => setStep("tipo")} style={btnSecondary}>← Atrás</button>
-                    <button onClick={() => setStep("presupuesto")} style={btnPrimary}>
+                    <button
+                      onClick={() => setStep("presupuesto")}
+                      disabled={!wiz.clienteId || wiz.valorObjetivo <= 0}
+                      style={btnPrimary}
+                    >
                       Continuar →
                     </button>
                   </div>
