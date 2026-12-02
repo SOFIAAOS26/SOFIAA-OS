@@ -93,6 +93,23 @@ Responde EXACTAMENTE en este formato JSON (sin texto adicional):
       parsed.tipoProyecto = "Otro";
     }
 
+    // El LLM puede omitir campos o devolver tipos incorrectos: normalizar.
+    // diasParaDeadline NaN → fechaLimite NaN → RangeError en el formulario del cliente.
+    const dias = Number(parsed.diasParaDeadline);
+    parsed.diasParaDeadline = Number.isFinite(dias) ? Math.min(90, Math.max(7, Math.round(dias))) : 30;
+    const score = Number(parsed.briefScore);
+    parsed.briefScore = Number.isFinite(score) ? Math.min(100, Math.max(0, Math.round(score))) : 50;
+    parsed.entregables = Array.isArray(parsed.entregables)
+      ? parsed.entregables.filter((x): x is string => typeof x === "string")
+      : [];
+    parsed.suggestedTags = Array.isArray(parsed.suggestedTags)
+      ? parsed.suggestedTags.filter((x): x is string => typeof x === "string").slice(0, 10)
+      : [];
+    parsed.duracionSeg = typeof parsed.duracionSeg === "number" && parsed.duracionSeg > 0
+      ? parsed.duracionSeg
+      : null;
+    parsed.titulo = typeof parsed.titulo === "string" ? parsed.titulo : "";
+
     return parsed;
   } catch {
     return null;
@@ -114,8 +131,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: "JSON inválido" }, { status: 400 });
   }
 
-  const { descripcion } = body;
-  if (!descripcion?.trim()) {
+  const descripcion = (body as { descripcion?: unknown } | null)?.descripcion;
+  if (typeof descripcion !== "string" || !descripcion.trim()) {
     return NextResponse.json({ success: false, error: "Descripción requerida" }, { status: 400 });
   }
 
