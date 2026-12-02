@@ -470,8 +470,13 @@ function BriefFormModal({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
             {f("Fecha límite",
               <input style={inputS} type="date"
-                value={new Date(form.fechaLimite).toISOString().split("T")[0]}
-                onChange={(e) => onChange("fechaLimite", new Date(e.target.value).getTime())} />
+                required
+                value={Number.isFinite(form.fechaLimite) ? new Date(form.fechaLimite).toISOString().split("T")[0] : ""}
+                onChange={(e) => {
+                  // Input vacío → new Date("") = NaN → toISOString() lanza RangeError y tumba la página
+                  const t = new Date(`${e.target.value}T12:00:00`).getTime();
+                  if (Number.isFinite(t)) onChange("fechaLimite", t);
+                }} />
             )}
             {f("Duración (segundos)",
               <input style={inputS} type="number" min={0}
