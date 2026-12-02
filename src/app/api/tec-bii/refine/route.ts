@@ -37,7 +37,8 @@ export interface RefineLastLogResponse {
 
 function isCronAuthorized(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;
-  if (!secret) return true; // dev sin CRON_SECRET configurado
+  // Fail-closed: sin CRON_SECRET solo se permite en desarrollo local
+  if (!secret) return process.env.NODE_ENV !== "production";
   const auth = req.headers.get("authorization");
   return auth === `Bearer ${secret}`;
 }
@@ -52,6 +53,24 @@ async function getUid(req: NextRequest): Promise<string | null> {
     return decoded.uid;
   } catch {
     return null;
+  }
+}
+
+/**
+ * runRefinement() recorre los datos de TODOS los usuarios (collectionGroup):
+ * el disparo manual queda restringido a administradores (SOFIAA_ADMIN_EMAILS,
+ * lista separada por comas).
+ */
+async function isAdminUser(req: NextRequest): Promise<boolean> {
+  try {
+    const token = req.headers.get("authorization")?.replace("Bearer ", "");
+    if (!token) return false;
+    const decoded = await getAuth(getAdminApp()).verifyIdToken(token);
+    const admins = (process.env.SOFIAA_ADMIN_EMAILS ?? "")
+      .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    return !!decoded.email && admins.includes(decoded.email.toLowerCase());
+  } catch {
+    return false;
   }
 }
 
@@ -71,7 +90,7 @@ export async function GET(req: NextRequest) {
   } catch (err) {
     console.error("[tec-bii/refine GET]", err);
     return NextResponse.json<RefineResponse>(
-      { success: false, error: String(err) },
+      { success: false, error: "Error interno en el refinamiento" },
       { status: 500 }
     );
   }
@@ -82,7 +101,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   // Permitir CRON_SECRET también en POST (para tests y CI)
   const cronOk = isCronAuthorized(req);
-  const userOk = !cronOk ? !!(await getUid(req)) : true;
+  const userOk = !cronOk ? await isAdminUser(req) : true;
 
   if (!cronOk && !userOk) {
     return NextResponse.json<RefineResponse>(
@@ -97,7 +116,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("[tec-bii/refine POST]", err);
     return NextResponse.json<RefineResponse>(
-      { success: false, error: String(err) },
+      { success: false, error: "Error interno en el refinamiento" },
       { status: 500 }
     );
   }
@@ -118,8 +137,9 @@ export async function PATCH(req: NextRequest) {
     const lastRun = await getLastRefineLog();
     return NextResponse.json<RefineLastLogResponse>({ success: true, lastRun: lastRun ?? undefined });
   } catch (err) {
+    console.error("[tec-bii/refine PATCH]", err);
     return NextResponse.json<RefineLastLogResponse>(
-      { success: false, error: String(err) },
+      { success: false, error: "Error al leer el último log" },
       { status: 500 }
     );
   }
