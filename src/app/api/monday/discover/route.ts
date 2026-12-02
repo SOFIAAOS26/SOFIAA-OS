@@ -7,7 +7,8 @@
  * Solo funciona con MONDAY_API_TOKEN configurado.
  */
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { verifyRequestUser } from "@/lib/api-auth";
 import { mondayQuery } from "@/lib/monday/client";
 
 export const dynamic = "force-dynamic";
@@ -21,9 +22,13 @@ interface DiscoverData {
   }[];
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // QA-E2E: exponía boards/columnas de Monday sin autenticación
+  if (!(await verifyRequestUser(req))) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
   if (!process.env.MONDAY_API_TOKEN) {
-    return NextResponse.json({ error: "MONDAY_API_TOKEN no configurado en .env.local" }, { status: 400 });
+    return NextResponse.json({ error: "Integración Monday no configurada" }, { status: 400 });
   }
 
   try {

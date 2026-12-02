@@ -1,20 +1,22 @@
-import { NextResponse } from "next/server";
-import { db } from "@/lib/firebase";
-import {
-  collection, getDocs, query, where, orderBy, limit,
-} from "firebase/firestore";
+import { NextRequest, NextResponse } from "next/server";
+import { adminDb } from "@/lib/firebase-admin";
+import { verifyRequestUser } from "@/lib/api-auth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  // QA-E2E: antes usaba el SDK de cliente sin sesión en el servidor → permission-denied
+  // y además respondía sin autenticación. Ahora exige ID token y usa Admin SDK.
+  const uid = await verifyRequestUser(req);
+  if (!uid) return NextResponse.json({ summary: "", error: "No autorizado" }, { status: 401 });
   try {
     const [empSnap, provSnap, cliSnap, briefSnap, proySnap, evalSnap] = await Promise.all([
-      getDocs(query(collection(db, "empleados"),       where("activo", "==", true))),
-      getDocs(query(collection(db, "proveedores"),     where("activo", "==", true))),
-      getDocs(query(collection(db, "clientes_internos"), where("activo", "==", true))),
-      getDocs(query(collection(db, "briefs"),          where("activo", "==", true))),
-      getDocs(query(collection(db, "proyectos"),       where("activo", "==", true))),
-      getDocs(query(collection(db, "evaluaciones"),    orderBy("createdAt", "desc"), limit(100))),
+      adminDb.collection("empleados").where("activo", "==", true).get(),
+      adminDb.collection("proveedores").where("activo", "==", true).get(),
+      adminDb.collection("clientes_internos").where("activo", "==", true).get(),
+      adminDb.collection("briefs").where("activo", "==", true).get(),
+      adminDb.collection("proyectos").where("activo", "==", true).get(),
+      adminDb.collection("evaluaciones").orderBy("createdAt", "desc").limit(100).get(),
     ]);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,6 +108,6 @@ export async function GET() {
     return NextResponse.json({ summary });
   } catch (error) {
     console.error("[TEC BI summary]", error);
-    return NextResponse.json({ summary: "", error: String(error) });
+    return NextResponse.json({ summary: "", error: "Error interno" }, { status: 500 });
   }
 }

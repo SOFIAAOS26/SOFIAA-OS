@@ -201,11 +201,13 @@ export default function Home() {
       setTecBiSummary(null);
       return;
     }
-    fetch("/api/tec-bi/summary")
+    if (!user) return;
+    user.getIdToken()
+      .then((token) => fetch("/api/tec-bi/summary", { headers: { Authorization: `Bearer ${token}` } }))
       .then((r) => r.json())
       .then(({ summary }) => { if (summary) setTecBiSummary(summary); })
       .catch(() => { /* no crítico */ });
-  }, [activeExtension?.id]);
+  }, [activeExtension?.id, user]);
 
   // Inicializar OrbController una vez
   if (!orbControllerRef.current) {
