@@ -492,22 +492,26 @@ export default function Home() {
       return;
     }
 
+    // C-18: los paneles internos (Admin, N.O.R.A, métricas) exigen rol admin verificado;
+    // antes cualquier visitante que conociera la frase (visible en el bundle JS) los abría.
+    const isAdminUser = profile?.rol === "admin";
+
     // Frase secreta — abre panel de admin sin pasar al modelo
-    if (text.toLowerCase() === "espada del augurio") {
+    if (text.toLowerCase() === "espada del augurio" && isAdminUser) {
       setInput("");
       setShowAdmin(true);
       return;
     }
 
     // Frase secreta N.O.R.A — visor de datos de usuarios
-    if (text.toLowerCase() === "fiat lux") {
+    if (text.toLowerCase() === "fiat lux" && isAdminUser) {
       setInput("");
       setShowNora(true);
       return;
     }
 
     // Frase secreta — abre panel de métricas
-    if (text.toLowerCase() === "modo sherlock") {
+    if (text.toLowerCase() === "modo sherlock" && isAdminUser) {
       setInput("");
       router.push("/metricas");
       return;
