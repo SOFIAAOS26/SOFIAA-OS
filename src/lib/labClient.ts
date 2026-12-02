@@ -22,7 +22,7 @@ const MOTIVOS: Record<number, string> = {
 
 export async function chatConRespaldo(
   messages: Msg[],
-  opts: { maxTokens?: number; timeoutMs?: number } = {},
+  opts: { maxTokens?: number; timeoutMs?: number; extra?: Record<string, unknown> } = {},
   respaldo: (messages: Msg[]) => Promise<string>,
 ): Promise<Resultado> {
   const t0 = Date.now();
@@ -44,7 +44,7 @@ export async function chatConRespaldo(
         "CF-Access-Client-Secret": process.env.CF_ACCESS_CLIENT_SECRET!,
         Authorization: `Bearer ${process.env.LAB_API_KEY}`,
       },
-      body: JSON.stringify({ model: "sofiaa-local", messages, max_tokens: opts.maxTokens ?? 512 }),
+      body: JSON.stringify({ model: "sofiaa-local", messages, max_tokens: opts.maxTokens ?? 512, ...(opts.extra ?? {}) }),
     });
     estado = res.status;
     if (res.ok) {

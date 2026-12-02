@@ -98,7 +98,7 @@ Usa terminología LSS técnica y real. Todos los números deben ser realistas pa
 
   if (!raw) {
     return NextResponse.json(
-      { error: "Error al conectar con el motor de IA. Verifica GROQ_API_KEY." },
+      { error: "Error al conectar con el motor de IA. Intenta de nuevo en unos segundos." },
       { status: 500 },
     );
   }

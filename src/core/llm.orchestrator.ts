@@ -143,8 +143,8 @@ interface ProviderProfile {
  * Groq → ultra-rápido, ideal para query/extraction.
  * Gemini → razonamiento profundo, ideal para analysis/generation/automation.
  */
-const PROVIDER_PROFILES: ProviderProfile[] = [
-  {
+// DEC-015 (27-nov-2026): sin dependencia de Groq. Solo se habilita con GROQ_ENABLED=true.
+const GROQ_PROFILE: ProviderProfile = {
     provider: new GroqProvider(),
     capabilities: {
       query:      0.95,
@@ -155,7 +155,10 @@ const PROVIDER_PROFILES: ProviderProfile[] = [
     },
     latencyScore: 0.95,  // Groq es ultra-rápido (inference en chip dedicado)
     costScore:    0.90,  // Muy barato por token
-  },
+};
+
+const PROVIDER_PROFILES: ProviderProfile[] = [
+  ...(process.env.GROQ_ENABLED === "true" ? [GROQ_PROFILE] : []),
   {
     provider: new GeminiProvider(),
     capabilities: {
