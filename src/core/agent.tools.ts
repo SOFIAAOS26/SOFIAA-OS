@@ -66,49 +66,20 @@ export const queryDataTool: AgentTool = {
     if (!capId) return "Error: se requiere capability_id para consultar datos.";
 
     try {
-      const body = JSON.stringify({
-        capability_id: capId,
-        params: filtros ? { filtros } : undefined,
+      // C-04: en servidor no existe fetch relativo ni /api/capability.
+      // Se usa el CapabilityGateway en proceso (misma autorización que el chat).
+      const { capabilityGateway } = await import("./capability.gateway");
+      const { promptBlock } = await capabilityGateway.execute(capId, {
         userId:      ctx.userId,
         userRole:    ctx.userRole,
         extensionId: ctx.extensionId,
         activePath:  ctx.activePath,
+        params:      filtros ? { filtros } : undefined,
       });
-
-      const res = await fetch("/api/capability", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-      });
-
-      if (!res.ok) {
-        const txt = await res.text().catch(() => res.statusText);
-        return `Error al consultar ${capId}: ${res.status} ${txt}`;
-      }
-
-      const data = (await res.json()) as CapabilityResultPayload;
-
-      if (data.error) return `Error en ${capId}: ${data.error}`;
-
-      // Formatear resultado como texto legible para el LLM
-      const parts: string[] = [];
-      if (data.resumen)   parts.push(data.resumen);
-      if (data.metricas && Object.keys(data.metricas).length > 0) {
-        const metricLines = Object.entries(data.metricas)
-          .map(([k, v]) => `  - ${k}: ${v}`)
-          .join("\n");
-        parts.push(`Métricas:\n${metricLines}`);
-      }
-      if (data.insights && data.insights.length > 0) {
-        parts.push(`Insights:\n${data.insights.map(i => `  • ${i}`).join("\n")}`);
-      }
-
-      return parts.length > 0
-        ? parts.join("\n\n")
-        : `${capId} respondió sin datos disponibles.`;
-
-    } catch (err) {
-      return `Error de red al consultar ${capId}: ${err instanceof Error ? err.message : String(err)}`;
+      return promptBlock || "La consulta no devolvió datos disponibles.";
+    } catch {
+      // C-03 (DEC-013): nunca devolver mensajes internos (roles, rutas, ids)
+      return "No fue posible obtener esos datos con los permisos actuales.";
     }
   },
 };
@@ -152,26 +123,12 @@ export const searchMemoryTool: AgentTool = {
 
     const results: string[] = [];
 
-    // ── Long-term memory (localStorage — solo disponible en cliente) ───
-    if (scope === "long_term" || scope === "both") {
-      try {
-        // En Edge runtime, localStorage no existe — recuperar del contexto si viene en systemContent
-        const longMem = ctx.systemContent.includes("MEMORIA")
-          ? ctx.systemContent
-              .split("\n")
-              .filter(l => l.toLowerCase().includes(query))
-              .join("\n")
-              .trim()
-          : "";
-
-        if (longMem) {
-          results.push(`[Memoria larga]\n${longMem.slice(0, 500)}`);
-        } else if (scope === "long_term") {
-          results.push("[Memoria larga] No se encontraron referencias relevantes.");
-        }
-      } catch {
-        results.push("[Memoria larga] No accesible en este contexto.");
-      }
+    // ── Long-term memory ────────────────────────────────────────────────
+    // C-03 (DEC-013): antes se filtraban líneas de ctx.systemContent, lo que
+    // devolvía fragmentos del mensaje de sistema como observación (y al usuario
+    // en el fallback). La memoria larga ya está en el contexto; no se re-expone.
+    if (scope === "long_term") {
+      results.push("[Memoria larga] Usa el contexto ya disponible de la conversación.");
     }
 
     // ── Session history ─────────────────────────────────────────────────
@@ -234,30 +191,13 @@ export const analyzeTool: AgentTool = {
     if (!data)        return "Error: se requieren datos para analizar.";
     if (!instruction) return "Error: se requiere una instrucción de análisis.";
 
-    try {
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data, instruction }),
-      });
-
-      if (!res.ok) {
-        // Fallback: análisis básico sin llamada externa
-        return `[Análisis local]\nDatos: ${data.slice(0, 300)}...\nInstrucción: ${instruction}\n(Análisis completo no disponible — continúa con los datos anteriores)`;
-      }
-
-      const result = await res.json() as { analysis?: string; error?: string };
-      return result.analysis ?? result.error ?? "Sin resultado de análisis.";
-
-    } catch (err) {
-      // Análisis offline: el agente puede continuar con lo que tiene
-      return (
-        `[Análisis basado en contexto]\n` +
-        `Datos recibidos: ${data.slice(0, 400)}\n` +
-        `Instrucción: ${instruction}\n` +
-        `(El servicio de análisis no respondió — usa los datos directamente para tu síntesis)`
-      );
-    }
+    // C-04: llamada directa (fetch relativo falla en servidor).
+    const { callGroq } = await import("@/lib/groq");
+    const analysis = await callGroq(
+      `DATOS:\n${data}\n\nINSTRUCCIÓN DE ANÁLISIS:\n${instruction}\n\nResponde en español, máximo 300 palabras, sin preámbulos.`,
+      { maxTokens: 512, temperature: 0.3, system: "Eres un analista de datos experto. Responde de forma concisa y directa." },
+    );
+    return analysis ?? "El análisis no está disponible ahora; continúa con los datos ya recopilados.";
   },
 };
 

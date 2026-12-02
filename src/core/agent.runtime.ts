@@ -227,7 +227,8 @@ export class AgentRuntime {
         try { params = JSON.parse(tc.args || "{}"); } catch { /* args vacíos */ }
 
         // Mostrar al cliente que SOFIAA está trabajando
-        const thinkMsg = `${STEP_PREFIX}Consultando ${tc.name}...\n`;
+        // C-03 (DEC-013): no exponer nombres internos de herramientas al usuario
+        const thinkMsg = `${STEP_PREFIX}Consultando información...\n`;
         controller.enqueue(encoder.encode(thinkMsg));
 
         const actStep = makeStep("act", `tool: ${tc.name}`, Date.now() - iterStart, {
@@ -243,7 +244,8 @@ export class AgentRuntime {
           observation = await executeWithTimeout(tool, params, ctx);
           console.info(`[SOFIAA][Agent] ${tc.name} ejecutado en ${Date.now() - toolStart}ms`);
         } catch (err) {
-          observation = `Error al ejecutar ${tc.name}: ${err instanceof Error ? err.message : String(err)}`;
+          // C-03 (DEC-013): el detalle técnico solo va al log del servidor
+          observation = "La consulta no pudo completarse.";
           console.error("[SOFIAA][Agent] tool error:", tc.name, err);
         }
 
@@ -255,9 +257,8 @@ export class AgentRuntime {
 
     // ── Si agotamos iteraciones sin sintetizar ─────────────────────────
     if (!state.isComplete) {
-      const fallback = state.observations.length > 0
-        ? `Basándome en los datos recopilados:\n\n${state.observations.join("\n\n")}`
-        : "No pude completar el análisis en el tiempo disponible. Por favor reformula tu pregunta.";
+      // C-03 (DEC-013): no volcar observaciones crudas (pueden contener datos internos)
+      const fallback = "No pude completar el análisis en el tiempo disponible. Por favor reformula tu pregunta o hazla más específica.";
 
       state.finalAnswer = fallback;
       controller.enqueue(encoder.encode(fallback));
