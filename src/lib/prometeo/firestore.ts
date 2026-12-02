@@ -8,7 +8,7 @@
 
 import {
   collection, doc, onSnapshot, addDoc, updateDoc,
-  setDoc, getDocs, query, orderBy, serverTimestamp,
+  setDoc, getDoc, getDocs, query, orderBy, serverTimestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { BrandDNA, BrandGoal, GoalState, CreativeMemory, CreativeLab, DirectorBrief } from "@/extensions/prometeo/schema";
@@ -285,18 +285,16 @@ export async function saveDirectorBrief(
 export async function accionarRecomendacion(
   workspaceId: string,
   briefId:     string,
-  clienteId:   string,
+  recIndex:    number,
 ): Promise<void> {
-  // Leemos el brief, actualizamos el item y escribimos de vuelta
-  const snap = await getDocs(
-    query(col(workspaceId, "prometeo_director_briefs"), orderBy("generadoAt", "desc")),
-  );
-  const briefDoc = snap.docs.find((d) => d.id === briefId);
-  if (!briefDoc) return;
+  // Lectura puntual del brief (antes se descargaba toda la colección)
+  const briefSnap = await getDoc(d(workspaceId, "prometeo_director_briefs", briefId));
+  if (!briefSnap.exists()) return;
 
-  const brief = { id: briefDoc.id, ...briefDoc.data() } as DirectorBrief;
-  const recomendaciones = brief.recomendaciones.map((r) =>
-    r.clienteId === clienteId ? { ...r, accionada: true } : r,
+  const brief = { id: briefSnap.id, ...briefSnap.data() } as DirectorBrief;
+  // Por índice: varias recomendaciones pueden compartir clienteId (o venir vacío)
+  const recomendaciones = brief.recomendaciones.map((r, i) =>
+    i === recIndex ? { ...r, accionada: true } : r,
   );
   await updateDoc(d(workspaceId, "prometeo_director_briefs", briefId), { recomendaciones });
 }

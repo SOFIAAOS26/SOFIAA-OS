@@ -95,7 +95,8 @@ export default function DirectorPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeWorkspaceId]);
 
-  const activeBrief = selected ?? briefs[0] ?? null;
+  // Tomar siempre la versión viva del snapshot (selected es una copia que no se actualiza)
+  const activeBrief = (selected && briefs.find((b) => b.id === selected.id)) ?? selected ?? briefs[0] ?? null;
 
   // ── Generar brief ─────────────────────────────────────────────────────────
   const handleGenerate = async () => {
@@ -134,9 +135,13 @@ export default function DirectorPage() {
   };
 
   // ── Accionar recomendación ────────────────────────────────────────────────
-  const handleAccionar = async (briefId: string, clienteId: string) => {
-    if (!activeWorkspaceId) return;
-    await accionarRecomendacion(activeWorkspaceId, briefId, clienteId);
+  const handleAccionar = async (briefId: string, recIndex: number) => {
+    if (!activeWorkspaceId || recIndex < 0) return;
+    try {
+      await accionarRecomendacion(activeWorkspaceId, briefId, recIndex);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo marcar la recomendación");
+    }
   };
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -369,7 +374,7 @@ export default function DirectorPage() {
                               </div>
                               {!rec.accionada ? (
                                 <button
-                                  onClick={() => handleAccionar(activeBrief.id, rec.clienteId)}
+                                  onClick={() => handleAccionar(activeBrief.id, activeBrief.recomendaciones.indexOf(rec))}
                                   style={{
                                     flexShrink: 0, background: `${GREEN}18`,
                                     border: `1px solid ${GREEN}44`, borderRadius: 7,
