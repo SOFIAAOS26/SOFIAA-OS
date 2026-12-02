@@ -23,7 +23,8 @@ const PRIMARY_UID = process.env.SOFIAA_PRIMARY_UID ?? "gCu80YTIwshKgCPG91ppNVLsv
 
 function authOk(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;
-  if (!secret) return true; // dev: sin secret → libre
+  // Fail-closed en producción: sin CRON_SECRET nadie puede disparar el cron.
+  if (!secret) return process.env.NODE_ENV !== "production";
   const auth = req.headers.get("Authorization");
   return auth === `Bearer ${secret}`;
 }
