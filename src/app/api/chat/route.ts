@@ -489,7 +489,10 @@ export async function POST(req: NextRequest) {
   // ── Modular Prompt Assembly — Registry agnóstico ──────────────────────
   const path = activePath ?? "";
   const modules = resolveModules({ activePath: path, userMessage: lastUserMsg?.content ?? "" });
-  const registryExtPrompt = resolveExtensionPrompt(path);
+  // C-32: activePath lo envía el cliente; antes cualquier visitante obtenía el prompt
+  // y las tools de una extensión restringida con solo declarar la ruta.
+  const extAllowed = extensionRegistry.checkAccess(path, userRole ?? undefined);
+  const registryExtPrompt = extAllowed ? resolveExtensionPrompt(path) : null;
   const finalExtData = [registryExtPrompt, extensionData].filter(Boolean).join("\n\n") || undefined;
 
   const resolvedExt = registryExtPrompt
@@ -618,7 +621,8 @@ export async function POST(req: NextRequest) {
   // ─────────────────────────────────────────────────────────────────────
 
   // Extension tools — merge con SOFIAA_TOOLS cuando la extensión activa los tiene
-  const extToolDefs = resolvedExt?.extension.tools?.tools ?? [];
+  // C-32: tools de extensión (pueden escribir datos) solo con sesión verificada
+  const extToolDefs = userId ? (resolvedExt?.extension.tools?.tools ?? []) : [];
   const allTools = extToolDefs.length > 0
     ? [
         ...SOFIAA_TOOLS,
