@@ -217,7 +217,7 @@ export default function AtencionPage() {
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <a
-            href="tel:81152021"
+            href="tel:8115202121"
             style={{
               background: BRAND.primary, color: "#fff",
               padding: "9px 18px", borderRadius: 8,
