@@ -121,7 +121,7 @@ export default function ProyectosPage() {
           <h1 style={{ fontSize: 22, fontWeight: 700, color: "#1D1D1F", margin: 0 }}>🎬 Proyectos</h1>
           <p style={{ fontSize: 12, color: "#888", marginTop: 2 }}>{filtered.length} proyectos</p>
         </div>
-        <AdminOnly fallback={<LockButton label="Nuevo proyecto" />}>
+        <AdminOnly section="proyectos" fallback={<LockButton label="Nuevo proyecto" />}>
           <button onClick={openNew} style={{ background: ACCENT, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
             + Nuevo proyecto
           </button>

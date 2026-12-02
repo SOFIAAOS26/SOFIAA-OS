@@ -119,7 +119,7 @@ export default function EmpleadosPage() {
             {filtered.length} {soloActivos ? "activos" : "registros"}
           </p>
         </div>
-        <AdminOnly fallback={<LockButton label="Nuevo empleado" />}>
+        <AdminOnly section="empleados" fallback={<LockButton label="Nuevo empleado" />}>
           <button
             onClick={openNew}
             style={{
