@@ -53,7 +53,8 @@ export default function AtenaPage() {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (user) => {
-      if (user) setUid(user.uid);
+      setUid(user ? user.uid : null);
+      if (!user) setLoading(false); // sin sesión no dejar el spinner infinito (PageGuard redirige)
     });
     return unsub;
   }, []);
@@ -68,6 +69,9 @@ export default function AtenaPage() {
         if (!snap.empty) {
           setProyecto({ id: snap.docs[0].id, ...(snap.docs[0].data() as Omit<ProjectCharter, "id">) });
         }
+      } catch (err) {
+        // Antes: try/finally sin catch → unhandled rejection y estado "sin proyectos" engañoso
+        console.error("[ATENA] Error cargando proyecto:", err);
       } finally {
         setLoading(false);
       }
