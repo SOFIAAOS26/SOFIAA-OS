@@ -868,6 +868,14 @@ export async function POST(req: NextRequest) {
               }
             }
 
+            // C-12: respuesta vacía (solo tool calls sin resultado, capability no permitida,
+            // provider que devolvió nada) → mensaje controlado en lugar de burbuja vacía.
+            if (fullText.trim().length === 0) {
+              const emptyMsg = "No tengo una respuesta para eso en este momento. ¿Puedes reformularlo?";
+              fullText = emptyMsg;
+              controller.enqueue(encoder.encode(emptyMsg));
+            }
+
             // ── Event Bus: despachar stream_finished ────────────────────
             bus.dispatch("stream_finished", {
               response: fullText,
