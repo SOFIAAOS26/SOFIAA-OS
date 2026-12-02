@@ -9,8 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getAuth }                   from "firebase-admin/auth";
-import { getAdminApp }               from "@/lib/firebase-admin";
+import { requireAdmin }              from "@/lib/server-auth";
 import {
   resolveMondayToken,
   resolveSlackWebhook,
@@ -24,10 +23,8 @@ export async function POST(req: NextRequest) {
   const token      = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   if (!token) return NextResponse.json({ ok: false, mensaje: "No autorizado" }, { status: 401 });
 
-  try {
-    await getAuth(getAdminApp()).verifyIdToken(token);
-  } catch {
-    return NextResponse.json({ ok: false, mensaje: "Token inválido" }, { status: 401 });
+  if (!(await requireAdmin(req))) {
+    return NextResponse.json({ ok: false, mensaje: "Token inválido o sin permisos" }, { status: 403 });
   }
 
   // ── Body ──────────────────────────────────────────────────────────────────

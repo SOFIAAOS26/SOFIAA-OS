@@ -14,8 +14,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getAuth }   from "firebase-admin/auth";
-import { getAdminApp } from "@/lib/firebase-admin";
+import { requireAdmin } from "@/lib/server-auth";
 import { executeAction } from "@/lib/hermes/executor";
 
 export async function POST(req: NextRequest) {
@@ -27,13 +26,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  let userId = "anonymous";
-  try {
-    const decoded = await getAuth(getAdminApp()).verifyIdToken(token);
-    userId = decoded.uid;
-  } catch {
-    return NextResponse.json({ error: "Token inválido" }, { status: 401 });
+  // Ejecuta acciones con efecto externo (Monday/Slack) en cualquier workspace: solo admin
+  const authed = await requireAdmin(req);
+  if (!authed) {
+    return NextResponse.json({ error: "Token inválido o sin permisos" }, { status: 403 });
   }
+  const userId = authed.uid;
 
   // ── Body ──────────────────────────────────────────────────────────────────
   let workspaceId: string;

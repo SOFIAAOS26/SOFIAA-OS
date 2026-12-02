@@ -10,7 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getAuth }                   from "firebase-admin/auth";
+import { requireAdmin }              from "@/lib/server-auth";
 import { getAdminApp, getAdminDb }   from "@/lib/firebase-admin";
 import { callGroq }                  from "@/lib/groq";
 import { enqueueBriefActions }       from "@/lib/hermes/prometeo-bridge";
@@ -113,10 +113,10 @@ export async function POST(req: NextRequest) {
     const token = req.headers.get("Authorization")?.replace("Bearer ", "");
     if (!token) return NextResponse.json({ error: "No auth token" }, { status: 401 });
 
-    try {
-      await getAuth(getAdminApp()).verifyIdToken(token);
-    } catch {
-      return NextResponse.json({ error: "Token inválido" }, { status: 401 });
+    // Solo administradores (mismo criterio que isAdmin() en firestore.rules):
+    // este endpoint escribe con Admin SDK en cualquier workspaceId recibido.
+    if (!(await requireAdmin(req))) {
+      return NextResponse.json({ error: "Token inválido o sin permisos" }, { status: 403 });
     }
 
     // Body
