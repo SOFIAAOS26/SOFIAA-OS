@@ -136,8 +136,9 @@ async function handleCrearBrief(
   };
 
   try {
-    const { getFirestore, Timestamp } = await import("firebase-admin/firestore");
-    const db = getFirestore();
+    const { Timestamp } = await import("firebase-admin/firestore");
+    const { getAdminDb } = await import("@/lib/firebase-admin");
+    const db = getAdminDb();
 
     const docRef = db.collection(tbPath(uid, "briefs")).doc();
     const brief = {
@@ -183,8 +184,8 @@ async function handleActualizarProyecto(
   };
 
   try {
-    const { getFirestore } = await import("firebase-admin/firestore");
-    const db = getFirestore();
+    const { getAdminDb } = await import("@/lib/firebase-admin");
+    const db = getAdminDb();
 
     const update: Record<string, unknown> = {
       updatedAt: Date.now(),
@@ -214,8 +215,8 @@ async function handleListarProyectos(
   const maxItems = Math.min(limite ?? 15, 30);
 
   try {
-    const { getFirestore } = await import("firebase-admin/firestore");
-    const db = getFirestore();
+    const { getAdminDb } = await import("@/lib/firebase-admin");
+    const db = getAdminDb();
 
     let q = db
       .collection(tbPath(uid, "proyectos"))
@@ -267,8 +268,8 @@ async function handleConsultarRiesgo(
   const ESTADOS_ACTIVOS = ["Pendiente", "En producción", "En revisión"];
 
   try {
-    const { getFirestore } = await import("firebase-admin/firestore");
-    const db = getFirestore();
+    const { getAdminDb } = await import("@/lib/firebase-admin");
+    const db = getAdminDb();
 
     const [snapEmp, snapProv, snapProy] = await Promise.all([
       db.collection(tbPath(uid, "empleados")).where("alertaRiesgo", "==", true).get(),
@@ -333,8 +334,8 @@ async function handleGenerarAnalisis(
   if (!uid) return { ok: false, error: "Sesión requerida." };
 
   try {
-    const { getFirestore } = await import("firebase-admin/firestore");
-    const db = getFirestore();
+    const { getAdminDb } = await import("@/lib/firebase-admin");
+    const db = getAdminDb();
 
     const [snapProy, snapEmp, snapProv] = await Promise.all([
       db.collection(tbPath(uid, "proyectos")).orderBy("createdAt", "desc").limit(30).get(),

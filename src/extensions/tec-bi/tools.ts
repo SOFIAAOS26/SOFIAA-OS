@@ -99,8 +99,9 @@ async function handleCrearBrief(
   };
 
   try {
-    const { getFirestore, Timestamp } = await import("firebase-admin/firestore");
-    const db = getFirestore();
+    const { Timestamp } = await import("firebase-admin/firestore");
+    const { getAdminDb } = await import("@/lib/firebase-admin");
+    const db = getAdminDb();
 
     const docRef = db.collection("tec_bi_briefs").doc();
     const brief = {
@@ -138,8 +139,9 @@ async function handleActualizarProyecto(
   };
 
   try {
-    const { getFirestore, Timestamp } = await import("firebase-admin/firestore");
-    const db = getFirestore();
+    const { Timestamp } = await import("firebase-admin/firestore");
+    const { getAdminDb } = await import("@/lib/firebase-admin");
+    const db = getAdminDb();
 
     const update: Record<string, unknown> = {
       actualizadoEn: Timestamp.now(),
@@ -174,8 +176,8 @@ async function handleSincronizarMonday(
     let result: unknown;
     if (accion === "push") {
       // push: enviar el proyecto a Monday como nuevo item
-      const { getFirestore } = await import("firebase-admin/firestore");
-      const db = getFirestore();
+      const { getAdminDb } = await import("@/lib/firebase-admin");
+      const db = getAdminDb();
       const snap = await db.collection("tec_bi_proyectos").doc(proyectoId).get();
       const proyecto = snap.data();
       if (!proyecto) throw new Error(`Proyecto ${proyectoId} no encontrado`);

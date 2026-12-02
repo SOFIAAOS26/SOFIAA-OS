@@ -13,8 +13,10 @@ import { atenaPath }                                    from "@/extensions/atena
 
 // ── Helper: Firestore admin ───────────────────────────────────────────────────
 async function getDb() {
-  const { getFirestore } = await import("firebase-admin/firestore");
-  return getFirestore();
+  // La app Admin se inicializa con nombre "admin" (src/lib/firebase-admin.ts);
+  // getFirestore() sin argumentos busca la app [DEFAULT] y lanza excepción.
+  const { getAdminDb } = await import("@/lib/firebase-admin");
+  return getAdminDb();
 }
 
 // ── Tool handlers ─────────────────────────────────────────────────────────────
