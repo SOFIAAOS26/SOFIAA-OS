@@ -937,7 +937,10 @@ export async function POST(req: NextRequest) {
         }
       } catch (err) {
         console.error("[SOFIAA][stream] error leyendo chunks:", err);
-        controller.close();
+        tracer.log("stream_error", "failed", "error", { error: String(err).slice(0, 120) });
+        // C-10: antes se cerraba "con éxito" y el cliente guardaba en caché una respuesta truncada.
+        // controller.error() hace que reader.read() rechace en el cliente → muestra error y no cachea.
+        controller.error(err);
       }
     },
   });
