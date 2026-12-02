@@ -501,8 +501,12 @@ export default function ProyectosV2Page() {
   const handleDelete = async (id: string) => {
     if (!uid) return;
     if (!confirm("¿Eliminar este proyecto?")) return;
-    await deleteProyectoV2(uid, id);
-    setToast("Proyecto eliminado");
+    try {
+      await deleteProyectoV2(uid, id);
+      setToast("Proyecto eliminado");
+    } catch {
+      setToast("No se pudo eliminar el proyecto");
+    }
   };
 
   // Stats cognitivos

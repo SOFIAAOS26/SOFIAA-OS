@@ -660,8 +660,12 @@ export default function BriefsPage() {
 
   const handleDelete = async (id: string) => {
     if (!uid || !confirm("¿Eliminar este brief?")) return;
-    await deleteBriefV2(uid, id);
-    setToast("Brief eliminado");
+    try {
+      await deleteBriefV2(uid, id);
+      setToast("Brief eliminado");
+    } catch {
+      setToast("No se pudo eliminar el brief");
+    }
   };
 
   // Stats
