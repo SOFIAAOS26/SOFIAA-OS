@@ -50,7 +50,7 @@ export default function FinanzasPage() {
 
   useEffect(() => {
     if (!activeWorkspaceId) return;
-    subscribeClientes(activeWorkspaceId, setClientes);
+    return subscribeClientes(activeWorkspaceId, setClientes); // cleanup: evita listeners duplicados
   }, [activeWorkspaceId]);
 
   useEffect(() => {
