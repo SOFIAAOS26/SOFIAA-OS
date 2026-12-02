@@ -129,7 +129,8 @@ export async function POST(req: NextRequest) {
 
   const b = body as Record<string, unknown>;
   const policyId = String(b.policyId ?? "").trim();
-  const enabled  = Boolean(b.enabled ?? true);
+  // Boolean("false") === true: aceptar solo true/"true" como habilitado
+  const enabled  = b.enabled === undefined ? true : b.enabled === true || b.enabled === "true";
   const note     = String(b.note ?? "").slice(0, 300);
 
   if (!policyId) {
