@@ -2,6 +2,9 @@
 
 import { useState, useEffect, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import PageGuard from "@/components/tec-bi/PageGuard";
+import { useAuth } from "@/contexts/AuthContext";
+import { canEdit } from "@/lib/permissions";
 import { createEvaluacion } from "@/lib/firestore/evaluaciones";
 import { subscribeProyectos } from "@/lib/firestore/proyectos";
 import { subscribeEmpleados } from "@/lib/firestore/empleados";
@@ -66,6 +69,8 @@ export default function NuevaEvaluacionPage() {
   const [feedback, setFeedback]             = useState("");
 
   const [saving, setSaving] = useState(false);
+  const [error, setError]   = useState<string | null>(null);
+  const { profile, loading: authLoading } = useAuth();
 
   useEffect(() => {
     const u1 = subscribeProyectos((d) => setProyectos(d));
@@ -100,6 +105,7 @@ export default function NuevaEvaluacionPage() {
     ev.preventDefault();
     if (!proyectoActual) return;
     setSaving(true);
+    setError(null);
     try {
       const tipo = proyectoActual.tipoAsignacion;
       await createEvaluacion({
@@ -126,6 +132,7 @@ export default function NuevaEvaluacionPage() {
       router.push("/tec-bi/evaluaciones");
     } catch (err) {
       console.error(err);
+      setError("No se pudo guardar la evaluación. Verifica tus permisos e intenta de nuevo.");
     } finally {
       setSaving(false);
     }
@@ -138,8 +145,19 @@ export default function NuevaEvaluacionPage() {
     ? (Object.values(metricas).reduce((a, b) => a + b, 0) / 4).toFixed(1)
     : null;
 
+  // Solo admin puede crear evaluaciones (EDIT_ROLES.evaluaciones); antes se podía entrar por URL directa
+  if (!authLoading && !canEdit("evaluaciones", profile?.rol)) {
+    return (
+      <div style={{ maxWidth: 700, margin: "40px auto", textAlign: "center", color: "#888", fontSize: 13 }}>
+        <PageGuard section="evaluaciones" />
+        🔒 Solo administradores pueden registrar evaluaciones.
+      </div>
+    );
+  }
+
   return (
     <div style={{ maxWidth: 700, margin: "0 auto" }}>
+      <PageGuard section="evaluaciones" />
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
         <button onClick={() => router.back()} style={{ background: "rgba(14,165,233,0.1)", border: "none", borderRadius: 8, padding: "6px 12px", fontSize: 12, color: ACCENT, cursor: "pointer", fontWeight: 600 }}>
           ← Volver
@@ -315,6 +333,8 @@ export default function NuevaEvaluacionPage() {
             </div>
           </Section>
         )}
+
+        {error && <p role="alert" style={{ color: "#FF3B30", fontSize: 12, margin: "0 0 8px" }}>{error}</p>}
 
         {/* Submit */}
         {proyectoActual && (
