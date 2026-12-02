@@ -22,7 +22,7 @@ export const maxDuration = 60;
 
 function isAuthorized(req: NextRequest): boolean {
   const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret) return true; // dev sin secret configurado
+  if (!cronSecret) return process.env.NODE_ENV !== "production"; // C-23: solo abierto en dev
   const auth = req.headers.get("authorization");
   return auth === `Bearer ${cronSecret}`;
 }

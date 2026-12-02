@@ -24,7 +24,9 @@ export async function GET(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  // C-23: fail-closed — sin CRON_SECRET en producción el endpoint quedaba abierto
+  const devOpen = !cronSecret && process.env.NODE_ENV !== "production";
+  if (!devOpen && authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
