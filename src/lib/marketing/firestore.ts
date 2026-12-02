@@ -104,8 +104,14 @@ export function subscribeMetricas(
 
 export async function upsertMetrica(
   workspaceId: string,
-  data: Omit<SmmMetrica, "id" | "createdAt" | "updatedAt">
+  data: Omit<SmmMetrica, "id" | "createdAt" | "updatedAt">,
+  existingId?: string,
 ) {
+  // Edición explícita: actualizar el registro abierto aunque cambie cliente/plataforma/mes
+  // (antes se creaba un duplicado y el original quedaba huérfano).
+  if (existingId) {
+    return updateDoc(d(workspaceId, "metricas", existingId), { ...data, updatedAt: serverTimestamp() });
+  }
   // Check if exists for same cliente+plataforma+mes
   const q = query(
     col(workspaceId, "metricas"),

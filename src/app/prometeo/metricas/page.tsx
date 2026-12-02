@@ -100,7 +100,7 @@ export default function MetricasPage() {
     if (!activeWorkspaceId) return;
     setSaving(true);
     try {
-      await upsertMetrica(activeWorkspaceId, form);
+      await upsertMetrica(activeWorkspaceId, form, editId ?? undefined);
       setModalOpen(false);
     } catch (err) { console.error(err); }
     finally { setSaving(false); }
@@ -241,7 +241,7 @@ export default function MetricasPage() {
               <div className="ext-form-3" style={{ gap: 10 }}>
                 <div>
                   <span style={label}>CLIENTE</span>
-                  <select style={field} value={form.clienteId}
+                  <select required style={field} value={form.clienteId}
                     onChange={(e) => {
                       const c = clientes.find((c) => c.id === e.target.value);
                       setForm((p) => ({ ...p, clienteId: e.target.value, clienteNombre: c?.nombre ?? "" }));
