@@ -270,10 +270,12 @@ export default function BibliotecaPage() {
     setDeleting(prev => new Set(prev).add(docId));
     try {
       const token = await user.getIdToken();
-      await fetch(`/api/nexo/pdf?docId=${encodeURIComponent(docId)}`, {
+      const res = await fetch(`/api/nexo/pdf?docId=${encodeURIComponent(docId)}`, {
         method:  "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
+      // C-29: antes un 401/500 se ignoraba y el usuario creía haber borrado el documento
+      if (!res.ok) alert("No se pudo borrar el documento. Intenta de nuevo.");
     } finally {
       setDeleting(prev => { const s = new Set(prev); s.delete(docId); return s; });
     }
