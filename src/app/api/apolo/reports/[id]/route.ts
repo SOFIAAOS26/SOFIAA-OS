@@ -63,16 +63,23 @@ export async function PATCH(
     updates.status = body.status;
     if (body.status === "delivered") updates.deliveredAt = Date.now();
   }
-  if (body.clientName !== undefined) {
-    updates.clientName = body.clientName;
+  if (typeof body.clientName === "string") {
+    updates.clientName = body.clientName.trim().slice(0, 200);
   }
 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: "Nada que actualizar" }, { status: 400 });
   }
 
-  const ref = adminDb.collection(`users/${userId}/apolo_reports`).doc(id);
-  await ref.update(updates);
+  try {
+    const ref  = adminDb.collection(`users/${userId}/apolo_reports`).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  return NextResponse.json({ ok: true, updated: updates });
+    await ref.update(updates);
+    return NextResponse.json({ ok: true, updated: updates });
+  } catch (err) {
+    console.error("[APOLO][PATCH /reports/:id]", err);
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+  }
 }
