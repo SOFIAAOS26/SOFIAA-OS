@@ -158,16 +158,24 @@ export async function GET(req: NextRequest) {
   }
 
   const db = getAdminDb();
-
-  const wsSnap = await db.collection("smm_workspaces").get();
   const results: { workspaceId: string; ok: boolean }[] = [];
 
-  await Promise.allSettled(
-    wsSnap.docs.map(async (doc) => {
-      const ok = await generateBriefForWorkspace(doc.id);
-      results.push({ workspaceId: doc.id, ok });
-    })
-  );
+  try {
+    const wsSnap = await db.collection("smm_workspaces").get();
+    await Promise.all(
+      wsSnap.docs.map(async (doc) => {
+        // Un workspace que falla cuenta como ok:false (antes desaparecía del conteo)
+        const ok = await generateBriefForWorkspace(doc.id).catch((err) => {
+          console.error(`[CRON][prometeo-brief] workspace ${doc.id} falló:`, err);
+          return false;
+        });
+        results.push({ workspaceId: doc.id, ok });
+      })
+    );
+  } catch (err) {
+    console.error("[CRON][prometeo-brief] Error:", err);
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+  }
 
   const success = results.filter((r) => r.ok).length;
   console.log(`[CRON][prometeo-brief] ${success}/${results.length} workspaces procesados`);
