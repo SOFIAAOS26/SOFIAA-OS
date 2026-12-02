@@ -40,7 +40,7 @@ function CashFlowChart({ flujos }: { flujos: CashFlowPeriod[] }) {
   const n = flujos.length;
 
   function fy(v: number) { return PAD.top + cH - ((v - yMin) / yRange) * cH; }
-  function fx(i: number) { return PAD.left + (i / (n - 1)) * cW; }
+  function fx(i: number) { return PAD.left + (n > 1 ? i / (n - 1) : 0.5) * cW; }
 
   // Zero line
   const zeroY = fy(0);

@@ -38,7 +38,7 @@ function SPCChart({ spc }: { spc: SPCData }) {
   const yRange = yMax - yMin;
 
   function fy(v: number) { return PAD.top + chartH - ((v - yMin) / yRange) * chartH; }
-  function fx(i: number) { return PAD.left + (i / (n - 1)) * chartW; }
+  function fx(i: number) { return PAD.left + (n > 1 ? i / (n - 1) : 0.5) * chartW; }
 
   // Línea de puntos
   const path = puntos
