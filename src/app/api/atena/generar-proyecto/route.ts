@@ -7,34 +7,58 @@
  * Body: { nombre, area, metodologia, problema, objetivo, duracionMeses, presupuesto }
  * Response: { generated: ProyectoGenerado }
  *
- * No requiere auth — la IA devuelve datos al cliente para revisión antes de guardar.
+ * Requiere Authorization: Bearer <firebase-id-token> (consume cuota de Groq).
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { getAuth }                   from "firebase-admin/auth";
+import { getAdminApp }               from "@/lib/firebase-admin";
 import { callGroq }                  from "@/lib/groq";
 
 export async function POST(req: NextRequest) {
-  const body = await req.json() as {
-    nombre?:        string;
-    area?:          string;
-    metodologia?:   "DMAIC" | "DMADV";
-    problema?:      string;
-    objetivo?:      string;
-    duracionMeses?: number;
-    presupuesto?:   number;
+  const authHeader = req.headers.get("authorization") ?? "";
+  const token      = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!token) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+  try {
+    await getAuth(getAdminApp()).verifyIdToken(token);
+  } catch {
+    return NextResponse.json({ error: "Token inválido" }, { status: 401 });
+  }
+
+  let body: {
+    nombre?:        unknown;
+    area?:          unknown;
+    metodologia?:   unknown;
+    problema?:      unknown;
+    objetivo?:      unknown;
+    duracionMeses?: unknown;
+    presupuesto?:   unknown;
   };
+  try {
+    body = (await req.json()) ?? {};
+  } catch {
+    return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
+  }
 
-  const { nombre, area, metodologia, problema, objetivo, duracionMeses, presupuesto } = body;
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const nombre      = str(body.nombre, 200);
+  const problema    = str(body.problema, 4000);
+  const area        = str(body.area, 100) || undefined;
+  const objetivo    = str(body.objetivo, 4000) || undefined;
+  const metodologia = body.metodologia === "DMADV" ? "DMADV" : "DMAIC";
+  const presupuesto = Math.max(0, Number(body.presupuesto) || 0);
 
-  if (!nombre?.trim() || !problema?.trim()) {
+  if (!nombre || !problema) {
     return NextResponse.json(
       { error: "nombre y problema son campos requeridos" },
       { status: 400 },
     );
   }
 
-  const metodo     = metodologia ?? "DMAIC";
-  const meses      = duracionMeses ?? 6;
+  const metodo     = metodologia;
+  const meses      = Math.min(36, Math.max(1, Math.round(Number(body.duracionMeses) || 6)));
   const semanas    = meses * 4;
   const fases      = metodo === "DMADV"
     ? "DEFINE, MEASURE, ANALYZE, DESIGN, VERIFY"

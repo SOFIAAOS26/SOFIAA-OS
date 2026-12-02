@@ -182,9 +182,15 @@ export default function NuevoProyectoPage() {
     setLoadMsg(0);
 
     try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        setError("Tu sesión expiró. Vuelve a iniciar sesión.");
+        setStep("form");
+        return;
+      }
       const res = await fetch("/api/atena/generar-proyecto", {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body:    JSON.stringify({
           nombre:        form.nombre,
           area:          form.area,
