@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
+import { getAuth, onIdTokenChanged } from "firebase/auth";
 import { getApp } from "firebase/app";
 import type { OraclePrediction, OracleScanResponse } from "@/types/oraculo";
 
@@ -142,9 +142,9 @@ export default function OraculoPage() {
   // ── Auth ───────────────────────────────────────────────────────────────────
   useEffect(() => {
     const auth = getAuth(getApp());
-    return onAuthStateChanged(auth, async (user) => {
+    return onIdTokenChanged(auth, async (user) => {
       if (user) setToken(await user.getIdToken());
-      else      setToken(null);
+      else      { setToken(null); setLoading(false); }
     });
   }, []);
 

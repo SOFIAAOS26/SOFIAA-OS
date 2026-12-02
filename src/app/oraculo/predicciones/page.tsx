@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { getAuth, onAuthStateChanged } from "firebase/auth";
+import { getAuth, onIdTokenChanged } from "firebase/auth";
 import { getApp } from "firebase/app";
 import type { OraclePrediction, OracleCategory, OracleSeverity } from "@/types/oraculo";
 
@@ -337,9 +337,9 @@ export default function PrediccionesPage() {
   // Auth
   useEffect(() => {
     const auth = getAuth(getApp());
-    return onAuthStateChanged(auth, async (user) => {
+    return onIdTokenChanged(auth, async (user) => {
       if (user) setToken(await user.getIdToken());
-      else      setToken(null);
+      else      { setToken(null); setLoading(false); }
     });
   }, []);
 
