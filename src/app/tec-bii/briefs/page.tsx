@@ -630,7 +630,8 @@ export default function BriefsPage() {
     setSaving(true);
     try {
       // Firebase SDK throws on undefined values — strip them before write
-      const raw = { ...EMPTY_FOOTPRINT, ...form };
+      // En edición NO re-inyectar EMPTY_FOOTPRINT: borraría tags/hypotheses/linkedNexoNodes/importance
+      const raw = editing?.id ? { ...form } : { ...EMPTY_FOOTPRINT, ...form };
       const payload = Object.fromEntries(
         Object.entries(raw).filter(([, v]) => v !== undefined)
       ) as Omit<BriefV2, "id" | "createdAt" | "updatedAt">;

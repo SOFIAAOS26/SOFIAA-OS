@@ -479,18 +479,14 @@ export default function ProyectosV2Page() {
     setSaving(true);
     try {
       const urgencyScore = calcularUrgencia(form.deadlineDays, 0.5);
-      const payload = {
-        ...EMPTY_FOOTPRINT,
-        ...form,
-        urgencyScore,
-        momentum: 0.5,
-      };
+      const base = { ...form, urgencyScore };
 
       if (editing?.id) {
-        await updateProyectoV2(uid, editing.id, payload);
+        // En edición NO re-inyectar EMPTY_FOOTPRINT ni momentum: borraría el estado cognitivo
+        await updateProyectoV2(uid, editing.id, base);
         setToast("Proyecto actualizado · publicando al grafo…");
       } else {
-        await createProyectoV2(uid, payload);
+        await createProyectoV2(uid, { ...EMPTY_FOOTPRINT, ...base, momentum: 0.5 });
         setToast("Proyecto creado · SOFIAA está generando el resumen cognitivo…");
       }
       setModalOpen(false);
