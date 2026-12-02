@@ -267,7 +267,7 @@ export async function POST(req: NextRequest) {
   // ─────────────────────────────────────────────────────────────────────
 
   const {
-    messages,
+    messages: rawMessages,
     longTermMemory,
     contextualMemory,
     detectedGoal,
@@ -288,15 +288,29 @@ export async function POST(req: NextRequest) {
     graphContext?:     { nodes: Record<string, { type: string; label: string; weight: number; hits: number }> } | null;
     userId?:           string | null;
     agentMode?:        boolean;
-  } = await req.json();
+  } = await req.json().catch(() => ({})); // C-05: JSON inválido → 400, no 500
 
   // ── C-01: identidad y rol verificados en servidor (ignora userId/userRole del body) ──
   const session  = await getServerSession(req);
   const userId   = session?.uid  ?? null;
   const userRole = session?.role ?? null;
 
-  if (!messages || !Array.isArray(messages)) {
-    return new Response(JSON.stringify({ error: "Mensajes inválidos" }), { status: 400 });
+  // C-05: solo roles user/assistant (un cliente no puede inyectar role "system"),
+  // contenido string y tamaño acotado.
+  const MAX_MSGS = 60, MAX_CHARS = 8000;
+  const messages: Message[] = Array.isArray(rawMessages)
+    ? rawMessages
+        .filter((m): m is Message =>
+          !!m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+        .slice(-MAX_MSGS)
+        .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }))
+    : [];
+
+  if (messages.length === 0) {
+    return new Response(JSON.stringify({ error: "Mensajes inválidos" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   // ── Guardrails capa servidor ──────────────────────────────────────────
