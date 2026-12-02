@@ -84,6 +84,19 @@ export class GroqProvider implements LLMProvider {
         markRateLimited(this.name, 30);
         throw new Error(`GROQ_JSON_ERROR: ${body.slice(0, 200)}`);
       }
+      // C-08: el body ya fue consumido por text(); transformStream(response.body)
+      // fallaría con "ReadableStream is locked" y el cliente recibiría un 200 vacío.
+      // Se intenta interpretar como respuesta no-stream; si no, fallback al siguiente provider.
+      try {
+        const j = JSON.parse(body) as { choices?: { message?: { content?: string } }[] };
+        const text = j.choices?.[0]?.message?.content;
+        if (typeof text === "string" && text.length > 0) {
+          return new ReadableStream<LLMStreamChunk>({
+            start(c) { c.enqueue({ content: text }); c.close(); },
+          });
+        }
+      } catch { /* no es JSON */ }
+      throw new Error(`GROQ_UNEXPECTED_CONTENT_TYPE: ${contentType || "none"}`);
     }
 
     // Transformar el SSE de Groq al formato LLMStreamChunk
