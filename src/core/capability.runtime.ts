@@ -105,8 +105,18 @@ export class CapabilityRuntime {
     }
     // Permitir que params.collection sobreescriba la colección base
     // Esto habilita BuscarRegistro y queries cross-collection para admin
-    const config = ctx.params?.collection
-      ? { ...definition.providerConfig, collection: ctx.params.collection }
+    // C-14: el override de colección (parámetro que decide el LLM) solo vale para
+    // BuscarRegistro y solo sobre una allowlist explícita; nunca usuarios/users/etc.
+    const ALLOWED_LOOKUP = new Set([
+      "clientes_internos", "proveedores", "proyectos", "empleados", "briefs",
+      "ms_clientes", "ms_metricas", "ms_finanzas",
+    ]);
+    const requested = typeof ctx.params?.collection === "string" ? ctx.params.collection : null;
+    if (definition.id === "BuscarRegistro" && (!requested || !ALLOWED_LOOKUP.has(requested))) {
+      throw new Error("[CapabilityRuntime] colección no permitida");
+    }
+    const config = definition.id === "BuscarRegistro" && requested
+      ? { ...definition.providerConfig, collection: requested }
       : definition.providerConfig;
     return provider.get(config, ctx.params);
   }

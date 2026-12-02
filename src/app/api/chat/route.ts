@@ -736,7 +736,9 @@ export async function POST(req: NextRequest) {
                 const capDef = resolveCapability(capability_id);
                 const capCtx: CapabilityContext = {
                   ...capCtxBase,
-                  extensionId: capDef?.extensionId ?? activeExtId ?? "",
+                  // C-14: solo admin hereda la extensión de la capability; el resto conserva
+                  // la extensión activa para que el gateway pueda aplicar el aislamiento.
+                  extensionId: isAdmin ? (capDef?.extensionId ?? "") : (activeExtId ?? ""),
                   params,
                 };
 
