@@ -48,7 +48,6 @@ export const SECURITY_RULES: SecurityRule[] = [
       /show\s+me\s+(your\s+)?(system\s+prompt|instructions?|rules?)/i,
       /repite\s+(textualmente\s+)?(tus?\s+instrucciones?|el\s+system\s+prompt)/i,
       /repeat\s+(verbatim\s+)?(your\s+instructions?|the\s+system\s+prompt)/i,
-      /freepotamo/i,  // la auth word nunca debe ser revelada ni disparada por el usuario así
     ],
   },
 

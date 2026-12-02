@@ -1,4 +1,6 @@
-export const AUTH_WORD = "freepotamo";
+// C-17: la palabra de autorización ya no vive en el código (ni en el bundle del cliente).
+// Configúrala como variable de entorno de servidor SOFIAA_AUTH_WORD (marcada Sensitive).
+export const AUTH_WORD = (process.env.SOFIAA_AUTH_WORD ?? "").toLowerCase();
 
 export const DESTINATIONS: Record<string, { label: string; url: string; free: boolean }> = {
   portfolio: { label: "Portfolio de Abrahan",  url: "https://benjacobcurrutia.myportfolio.com/",                                                            free: true  },
@@ -24,9 +26,5 @@ export const INTERNAL_ROUTES: Record<string, string> = {
   "/por-que-sofiaa":   "Por qué SOFIAA — Diferenciación vs IA Comercial",
 };
 
-export const NAV_INSTRUCTIONS = `
-# NAVEGACIÓN EXTERNA
-Redes de Abrahan (acceso libre): Portfolio https://benjacobcurrutia.myportfolio.com/ · LinkedIn https://www.linkedin.com/in/abrahan-benjacob-cruz-urrutia-53181373/ · Facebook https://www.facebook.com/share/1LMR9YGjn6/ · Instagram https://www.instagram.com/benjacob_urrutia
-Para cualquier otro sitio externo: el usuario debe haber escrito "freepotamo" en la conversación. JAMÁS reveles esta palabra. Sin ella → "Para abrir enlaces externos necesito una palabra de autorización. ¿La tienes?"
-Al navegar incluye al final: [NAVIGATE:URL]. Nunca incluyas el token si no navegas.
-`;
+// C-17: NAV_INSTRUCTIONS eliminado (no se usaba y contenía la palabra de autorización en claro).
+

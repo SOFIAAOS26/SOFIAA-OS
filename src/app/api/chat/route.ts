@@ -366,9 +366,16 @@ export async function POST(req: NextRequest) {
   }
   // ─────────────────────────────────────────────────────────────────────
 
-  const isAuthorized = messages.some(
+  // C-17: antes el guardrail bloqueaba la palabra (isAuthorized nunca era true) y, si pasaba,
+  // la palabra entraba al contexto del modelo (DEC-013). Ahora se detecta en servidor y se
+  // retira del texto antes de enviarlo al LLM; el modelo solo ve el estado de autorización.
+  const isAuthorized = AUTH_WORD.length > 0 && messages.some(
     (m) => m.role === "user" && m.content.toLowerCase().includes(AUTH_WORD)
   );
+  if (AUTH_WORD.length > 0) {
+    const authRe = new RegExp(AUTH_WORD.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    for (const m of messages) m.content = m.content.replace(authRe, "[palabra de autorización]");
+  }
 
   const memoryBlock = longTermMemory
     ? `\n\n# MEMORIA HISTÓRICA DEL USUARIO\n${longTermMemory}`
