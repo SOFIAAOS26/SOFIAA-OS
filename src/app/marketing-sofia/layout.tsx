@@ -28,10 +28,16 @@ export default function MarketingSofiaLayout({
   const handleCreate = async () => {
     if (!newWsName.trim()) return;
     setCreating(true);
-    await createAndSelect(newWsName.trim());
-    setCreating(false);
-    setNewWsName("");
-    setWsOpen(false);
+    try {
+      await createAndSelect(newWsName.trim());
+      setNewWsName("");
+      setWsOpen(false);
+    } catch (err) {
+      console.error("[workspace] Error creando workspace:", err);
+      alert(`No se pudo crear el workspace: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
