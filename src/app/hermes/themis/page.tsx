@@ -90,7 +90,12 @@ export default function ThemisPoliciesPage() {
 
   const fetchPolicies = useCallback(async () => {
     const token = await getToken(user);
-    if (!token) return;
+    if (!token) {
+      // Sin sesión no hay fetch: salir del estado de carga en lugar de girar para siempre
+      setLoading(false);
+      setError("Inicia sesión como administrador para ver las políticas de THEMIS.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
