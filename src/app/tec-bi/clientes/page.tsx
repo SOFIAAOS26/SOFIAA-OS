@@ -11,6 +11,8 @@ import type { ClienteInterno, TipoCampus } from "@/extensions/tec-bi/schema";
 import PageGuard from "@/components/tec-bi/PageGuard";
 import { SkeletonTable } from "@/components/tec-bi/Skeleton";
 import { useConfirmDialog } from "@/components/tec-bi/ConfirmDialog";
+import AdminOnly, { LockButton } from "@/components/tec-bi/AdminOnly";
+import Toast, { useToast } from "@/components/tec-bi/Toast";
 
 const ACCENT = "#0EA5E9";
 const TIPOS: TipoCampus[] = ["Nacional", "Campus", "Ambos"];
@@ -45,6 +47,7 @@ export default function ClientesPage() {
   const [form, setForm]               = useState({ ...EMPTY });
   const [saving, setSaving]           = useState(false);
   const { confirm, ConfirmDialog }    = useConfirmDialog();
+  const { toast, showToast }          = useToast();
 
   useEffect(() => {
     const unsub = subscribeClientes((data) => { setClientes(data); setLoading(false); });
@@ -71,10 +74,10 @@ export default function ClientesPage() {
   const handleSubmit = async (ev: FormEvent) => {
     ev.preventDefault(); setSaving(true);
     try {
-      if (editing?.id) await updateCliente(editing.id, form);
-      else await createCliente(form);
+      if (editing?.id) { await updateCliente(editing.id, form); showToast("Cliente actualizado"); }
+      else { await createCliente(form); showToast("Cliente creado"); }
       setModalOpen(false);
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error(err); showToast("Error al guardar", "error"); }
     finally { setSaving(false); }
   };
 
@@ -92,22 +95,26 @@ export default function ClientesPage() {
       danger: c.activo,
     });
     if (!ok) return;
-    await toggleCliente(c.id, !c.activo);
+    try { await toggleCliente(c.id, !c.activo); }
+    catch (err) { console.error(err); showToast("No se pudo cambiar el estado", "error"); }
   };
 
   return (
     <div className="tbi-page-enter">
       <PageGuard section="clientes" />
       <ConfirmDialog />
+      <Toast toast={toast} />
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 700, color: "#1D1D1F", margin: 0 }}>🎓 Clientes Internos</h1>
           <p style={{ fontSize: 12, color: "#888", marginTop: 2 }}>Departamentos del TEC que solicitan producción</p>
         </div>
-        <button onClick={openNew} style={{ background: ACCENT, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-          + Nuevo cliente
-        </button>
+        <AdminOnly section="clientes" fallback={<LockButton label="Nuevo cliente" />}>
+          <button onClick={openNew} style={{ background: ACCENT, color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+            + Nuevo cliente
+          </button>
+        </AdminOnly>
       </div>
 
       {/* Filters */}
