@@ -9,9 +9,17 @@ const COL = "proveedores";
 
 export function subscribeProveedores(cb: (data: Proveedor[]) => void) {
   const q = query(collection(db, COL), orderBy("createdAt", "desc"));
-  return onSnapshot(q, (snap) => {
-    cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Proveedor));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Proveedor));
+    },
+    (err) => {
+      // Sin este callback un permission-denied deja la UI en "Cargando…" para siempre
+      console.error("[tec-bi] onSnapshot proveedores:", err);
+      cb([]);
+    },
+  );
 }
 
 export async function createProveedor(

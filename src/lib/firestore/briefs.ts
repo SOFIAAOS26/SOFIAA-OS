@@ -14,9 +14,17 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
 
 export function subscribeBriefs(cb: (data: Brief[]) => void) {
   const q = query(collection(db, COL), orderBy("createdAt", "desc"));
-  return onSnapshot(q, (snap) => {
-    cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Brief));
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Brief));
+    },
+    (err) => {
+      // Sin este callback un permission-denied deja la UI en "Cargando…" para siempre
+      console.error("[tec-bi] onSnapshot briefs:", err);
+      cb([]);
+    },
+  );
 }
 
 export async function createBrief(
