@@ -103,6 +103,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Faltan parámetros" }, { status: 400 });
     }
 
+    // Sin estos campos el memId sería "smm-undefined-…" y se pisarían registros entre clientes
+    if (!metrica.clienteId || !metrica.mes || !metrica.plataforma) {
+      return NextResponse.json({ error: "metrica.clienteId, mes y plataforma son requeridos" }, { status: 400 });
+    }
+
     if (!metrica.retorno || metrica.retorno <= 0) {
       return NextResponse.json({ ok: true, skipped: "Sin retorno" });
     }
