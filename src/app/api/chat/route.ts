@@ -649,10 +649,9 @@ export async function POST(req: NextRequest) {
   };
 
   // ── Intento Lab (H12-4) — primario antes del orchestrator Groq/Gemini ────────
-  // C-07: el laboratorio no soporta function calling. Si la petición necesita tools
-  // (extensión activa, capabilities de admin o tools de extensión) se va directo al
-  // orchestrator. El motivo del fallo del lab ya no se pierde y la respuesta se etiqueta.
-  const needsTools = !!activeExtId || isAdmin || extToolDefs.length > 0;
+  // C-07: el laboratorio no soporta function calling. Solo se salta el lab si hay
+  // tool definitions reales para la extensión activa. isAdmin no implica tools.
+  const needsTools = extToolDefs.length > 0;
   if (process.env.LAB_URL && !needsTools) {
     const LAB_MISS = "__lab_miss__";
     try {
