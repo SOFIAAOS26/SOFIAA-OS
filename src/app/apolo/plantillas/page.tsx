@@ -242,6 +242,7 @@ export default function ApoloPlantillasPage() {
         body:    JSON.stringify({
           type:       t.type,
           clientName: t.customBranding?.clientName,
+          engines:    t.engines,
         }),
       });
       if (!res.ok) {

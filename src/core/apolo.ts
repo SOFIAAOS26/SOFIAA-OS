@@ -684,13 +684,17 @@ export async function generateReport(
     workspaceId?: string;
     clientName?:  string;
     period?:      { from: number; to: number };
+    /** Engines a incluir (plantillas). Vacío/undefined = todos los del tipo. */
+    engines?:     string[];
   }
 ): Promise<ApoloReport> {
   const period = options.period ?? defaultPeriod();
 
   // 1. Agregar datos de engines + construir secciones estructuradas
   const aggregated = await aggregateEngineData(userId, options.type, period);
-  const rawSections = buildSections(aggregated, options.type);
+  const rawSections = buildSections(aggregated, options.type).filter(
+    (s) => !options.engines?.length || options.engines.includes(s.engine),
+  );
 
   const titleMap: Record<ReportType, string> = {
     weekly_summary:       "Resumen Semanal",

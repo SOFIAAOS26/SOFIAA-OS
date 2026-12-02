@@ -85,6 +85,7 @@ export async function POST(req: NextRequest) {
     workspaceId?:  string;
     clientName?:   string;
     period?:       { from: number; to: number };
+    engines?:      unknown;
   };
 
   try {
@@ -107,6 +108,9 @@ export async function POST(req: NextRequest) {
       workspaceId: body.workspaceId,
       clientName:  body.clientName,
       period:      body.period,
+      engines:     Array.isArray(body.engines)
+        ? body.engines.filter((e): e is string => typeof e === "string")
+        : undefined,
     });
 
     return NextResponse.json({ ok: true, report }, { status: 201 });
