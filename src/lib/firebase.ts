@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore, type Firestore } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
 const firebaseConfig = {
@@ -14,6 +14,16 @@ const firebaseConfig = {
 // Singleton — evita re-inicializar en hot-reload de Next.js
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-export const db   = getFirestore(app);
+// ignoreUndefinedProperties: addDoc/updateDoc fallaban con campos opcionales undefined
+// (p.ej. presupuestoSugerido en Objetivos, temporada en Creative Memory).
+function initDb(): Firestore {
+  try {
+    return initializeFirestore(app, { ignoreUndefinedProperties: true });
+  } catch {
+    return getFirestore(app); // ya inicializado (hot-reload)
+  }
+}
+
+export const db   = initDb();
 export const auth = getAuth(app);
 export default app;
