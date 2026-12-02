@@ -91,12 +91,19 @@ export function TecBiiProvider({ children }: { children: ReactNode }) {
 
     setReady(0); // reset mientras carga nuevo usuario
 
-    const tick = () => setReady((n) => Math.min(n + 1, TOTAL_SUBS));
+    // Contar suscripciones DISTINTAS con primer snapshot (no snapshots totales):
+    // 4 snapshots de una sola colección marcaban "listo" sin haber cargado las demás.
+    const seen = new Set<string>();
+    const tick = (key: string) => {
+      if (seen.has(key)) return;
+      seen.add(key);
+      setReady(seen.size);
+    };
 
-    const unsubEmp  = subscribeEmpleadosV2(uid,  (data) => { setEmpleados(data);   tick(); });
-    const unsubProv = subscribeProveedoresV2(uid, (data) => { setProveedores(data); tick(); });
-    const unsubCli  = subscribeClientesV2(uid,   (data) => { setClientes(data);    tick(); });
-    const unsubBri  = subscribeBriefsV2(uid,     (data) => { setBriefs(data);      tick(); });
+    const unsubEmp  = subscribeEmpleadosV2(uid,  (data) => { setEmpleados(data);   tick("emp"); });
+    const unsubProv = subscribeProveedoresV2(uid, (data) => { setProveedores(data); tick("prov"); });
+    const unsubCli  = subscribeClientesV2(uid,   (data) => { setClientes(data);    tick("cli"); });
+    const unsubBri  = subscribeBriefsV2(uid,     (data) => { setBriefs(data);      tick("bri"); });
 
     return () => {
       unsubEmp();
