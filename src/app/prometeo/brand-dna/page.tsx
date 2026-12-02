@@ -171,6 +171,9 @@ export default function BrandDnaPage() {
       if (!existingId) setExistingId(id);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
+    } catch (err) {
+      console.error("[PROMETEO][BRAND-DNA] Error guardando:", err);
+      alert(`No se pudo guardar el Brand DNA: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setSaving(false);
     }
@@ -182,13 +185,19 @@ export default function BrandDnaPage() {
     try {
       const user  = getAuth().currentUser;
       const token = user ? await user.getIdToken() : "";
-      await fetch("/api/prometeo/publish-brand-dna", {
+      const res = await fetch("/api/prometeo/publish-brand-dna", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ workspaceId: activeWorkspaceId, brandDnaId: existingId }),
       });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({})) as { error?: string };
+        throw new Error(j.error ?? `HTTP ${res.status}`);
+      }
       setPublished(true);
       setTimeout(() => setPublished(false), 4000);
+    } catch (err) {
+      alert(`No se pudo publicar en N.E.X.O.: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setPublishing(false);
     }
