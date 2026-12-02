@@ -52,6 +52,8 @@ export default function ApoloCentroSolar() {
 
   // ── Obtener token ──────────────────────────────────────────────────────────
   async function getToken(): Promise<string | null> {
+    // Tras un reload, currentUser es null hasta que Firebase restaura la sesión
+    await auth.authStateReady();
     const user = auth.currentUser;
     if (!user) return null;
     return user.getIdToken();
