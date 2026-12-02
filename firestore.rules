@@ -78,6 +78,10 @@ service cloud.firestore {
       match /atena_amef/{docId}        { allow read, write: if request.auth != null && request.auth.uid == uid; }
       match /atena_financiero/{docId}  { allow read, write: if request.auth != null && request.auth.uid == uid; }
       match /atena_mediciones/{docId}  { allow read, write: if request.auth != null && request.auth.uid == uid; }
+      // Escritas por /atena/proyectos/nuevo (writeBatch) — sin estas reglas el batch falla con permission-denied
+      match /atena_hitos/{docId}       { allow read, write: if request.auth != null && request.auth.uid == uid; }
+      match /atena_riesgos/{docId}     { allow read, write: if request.auth != null && request.auth.uid == uid; }
+      match /atena_kaizen/{docId}      { allow read, write: if request.auth != null && request.auth.uid == uid; }
 
       // APOLO — Client Intelligence & Reporting Engine (Sprint AP-0)
       // Reportes: solo Admin SDK escribe; usuario autenticado lee
