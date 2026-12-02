@@ -554,7 +554,10 @@ export default function Home() {
 
     // ── Response Cache: exact match O(1) ─────────────────────────────────
     const pipelineStart = Date.now();
-    const cachedReply = getCachedResponse(text);
+    // C-11: la caché ignora usuario, ruta e historial → solo se usa en el primer turno
+    // de un visitante sin sesión (evita respuestas cruzadas entre usuarios/contextos).
+    const cacheAllowed = !user && messages.length === 0;
+    const cachedReply = cacheAllowed ? getCachedResponse(text) : null;
     if (cachedReply) {
       orb.flashCacheHit();
       recordPipelineEvent({
@@ -562,7 +565,13 @@ export default function Home() {
         taskType: "unknown", provider: "cache", confidence: 1,
         cacheLayer: "exact", latencyMs: Date.now() - pipelineStart,
       });
-      setMessages([...updatedMessages, { role: "assistant", content: cachedReply }]);
+      // C-11: el hit de caché pasaba los tokens [UI:...]/[INTENT:...] crudos a la burbuja
+      const { clean: cachedClean, blocks: cachedBlocks } = parseUIBlocks(cachedReply);
+      setMessages([...updatedMessages, {
+        role: "assistant",
+        content: cachedClean.replace(INTENT_TOKEN_REGEX, "").trim(),
+        ui: cachedBlocks.length > 0 ? cachedBlocks : undefined,
+      }]);
       setWelcomeText("");
       setInput("");
       telemetry.trackMessageReceived();
@@ -574,7 +583,7 @@ export default function Home() {
     }
 
     // ── Semantic Cache: vector similarity O(n) — Sprint F-2 ──────────────
-    const semanticReply = await getSemanticCache(text);
+    const semanticReply = cacheAllowed ? await getSemanticCache(text) : null;
     if (semanticReply) {
       orb.flashCacheHit();
       recordPipelineEvent({
@@ -676,8 +685,17 @@ export default function Home() {
       telemetry.trackMessageReceived();
 
       // ── Response Cache: guardar en ambas capas ───────────────────────────
-      setCachedResponse(text, fullResponse);                        // exact match (sync)
-      setSemanticCache(text, fullResponse).catch(() => undefined);  // semántico (async, best-effort)
+      // C-11: no cachear mensajes de error/fallback (llegan con HTTP 200) ni respuestas
+      // de providers desconocidos ("none" = todos fallaron).
+      const NON_CACHEABLE = [/hubo un problema/i, /alta demanda/i, /no pude/i, /no tengo una respuesta/i, /reformul/i];
+      const cacheable =
+        cacheAllowed &&
+        ["groq", "gemini", "lab"].includes(pipelineProvider) &&
+        !NON_CACHEABLE.some((r) => r.test(fullResponse));
+      if (cacheable) {
+        setCachedResponse(text, fullResponse);                        // exact match (sync)
+        setSemanticCache(text, fullResponse).catch(() => undefined);  // semántico (async, best-effort)
+      }
       // ─────────────────────────────────────────────────────────────────────
 
       // ── F-3: registrar evento de pipeline ────────────────────────────────
