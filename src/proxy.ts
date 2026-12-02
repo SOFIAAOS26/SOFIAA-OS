@@ -19,7 +19,9 @@ import { NextRequest, NextResponse } from "next/server";
 // TEC Bii (/tec-bii) NO está aquí — cualquier usuario autenticado puede acceder.
 // jp-memorial es público — tampoco aparece aquí.
 const PROTECTED_ROUTES: Record<string, string[]> = {
-  "/tec-bi":          ["director", "admin", "coordinador"],
+  // Alineado con src/lib/permissions.ts (Rol = admin | director | user | vp):
+  // "user" puede ver /tec-bi/briefs; "coordinador" no existe como Rol.
+  "/tec-bi":          ["director", "admin", "user"],
   "/marketing-sofia": ["admin", "estratega", "ejecutivo"],
 };
 
@@ -39,9 +41,12 @@ function getActiveExtensionPrefix(pathname: string): string | null {
 }
 
 function getRoleFromRequest(req: NextRequest): string | null {
-  const roleCookie = req.cookies.get("sofiaa_role");
-  if (roleCookie?.value) return roleCookie.value;
-  return req.headers.get("x-sofiaa-role");
+  // NUNCA aceptar el rol desde un header de la petición: cualquier cliente puede
+  // enviar "x-sofiaa-role: admin". La cookie también es escribible por el cliente
+  // (document.cookie): esto es solo UX; la autorización real la imponen las
+  // reglas de Firestore y la verificación del ID token en las rutas API.
+  // TODO: firmar la cookie (HMAC) o verificar un session cookie de Firebase con jose.
+  return req.cookies.get("sofiaa_role")?.value ?? null;
 }
 
 // ── Proxy handler ─────────────────────────────────────────────────────────
