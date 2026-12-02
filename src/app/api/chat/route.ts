@@ -660,7 +660,7 @@ export async function POST(req: NextRequest) {
         { role: "system" as const, content: systemContent },
         ...messages.map(({ role, content }) => ({ role, content })),
       ];
-      const r = await chatConRespaldo(labMsgs, { maxTokens: llmRequest.max_tokens }, async () => LAB_MISS);
+      const r = await chatConRespaldo(labMsgs, { maxTokens: llmRequest.max_tokens, timeoutMs: 40000 }, async () => LAB_MISS);
 
       if (r.fuente === "lab" && r.texto.trim().length > 0) {
         tracer.log("lab_hit", "ok", "info", { ms: r.ms });

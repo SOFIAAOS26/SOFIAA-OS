@@ -1,4 +1,4 @@
-// SOFIAA · cliente del laboratorio local con respaldo (H12-4) · SAL-HT12-CLIENT-TS · v1.0 · 27-nov-2026
+// SOFIAA · cliente del laboratorio local con respaldo (H12-4) · SAL-HT12-CLIENT-TS · v1.1 · 01-dic-2026
 // Mismo patrón que client_ref.py (probado 8/8 en h12_disconnect). Sin dependencias: usa fetch nativo (Node 18+ / Vercel).
 //
 // Variables de entorno en Vercel (márcalas como Sensitive; nunca en el código ni en el repositorio):
@@ -6,10 +6,10 @@
 //   CF_ACCESS_CLIENT_ID      → Client ID del service token (termina en .access)
 //   CF_ACCESS_CLIENT_SECRET  → Client Secret del service token
 //   LAB_API_KEY              → clave del gateway (rol app)
-//   LAB_TIMEOUT_MS           → opcional; por defecto 25000. Debe quedar por debajo de la duración máxima de tu función en Vercel.
+//   LAB_TIMEOUT_MS           → opcional; por defecto 40000 (chat). Módulos usan 20000. maxDuration de la ruta ≥ 60 s.
 //
 // Uso:
-//   const r = await chatConRespaldo(messages, { maxTokens: 512 }, (msgs) => motorDeRespaldo(msgs));
+//   const r = await chatConRespaldo(messages, { maxTokens: 1024 }, (msgs) => motorDeRespaldo(msgs));
 //   r.fuente === "lab" | "respaldo"; r.motivo explica por qué cayó al respaldo (para métricas, sin textos).
 
 export type Msg = { role: "system" | "user" | "assistant"; content: string };
@@ -26,7 +26,7 @@ export async function chatConRespaldo(
   respaldo: (messages: Msg[]) => Promise<string>,
 ): Promise<Resultado> {
   const t0 = Date.now();
-  const timeoutMs = opts.timeoutMs ?? Number(process.env.LAB_TIMEOUT_MS ?? 25000);
+  const timeoutMs = opts.timeoutMs ?? Number(process.env.LAB_TIMEOUT_MS ?? 40000);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs); // nunca esperar sin límite
   let estado: number | null = null;
@@ -40,11 +40,13 @@ export async function chatConRespaldo(
         Accept: "application/json",
         // Obligatorio: el User-Agent por defecto de Node/Python puede ser bloqueado (403) por las reglas anti-bots de Cloudflare.
         "User-Agent": "sofiaa-client/1.0",
-        "CF-Access-Client-Id": process.env.CF_ACCESS_CLIENT_ID!,
+        "CF-Access-Client-Id":     process.env.CF_ACCESS_CLIENT_ID!,
         "CF-Access-Client-Secret": process.env.CF_ACCESS_CLIENT_SECRET!,
+        // X-Api-Key es el header preferente del gateway; Authorization: Bearer como respaldo (contrato SAL-INT-001).
+        "X-Api-Key":   process.env.LAB_API_KEY!,
         Authorization: `Bearer ${process.env.LAB_API_KEY}`,
       },
-      body: JSON.stringify({ model: "sofiaa-local", messages, max_tokens: opts.maxTokens ?? 512, ...(opts.extra ?? {}) }),
+      body: JSON.stringify({ model: "sofiaa-local", messages, max_tokens: opts.maxTokens ?? 1024, ...(opts.extra ?? {}) }),
     });
     estado = res.status;
     if (res.ok) {

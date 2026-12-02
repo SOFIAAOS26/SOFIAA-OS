@@ -94,7 +94,7 @@ export async function callLLM(prompt: string, opts: LLMUtilOpts = {}): Promise<s
     if (process.env.LAB_URL) {
       const r = await chatConRespaldo(
         messages,
-        { maxTokens, timeoutMs: opts.timeoutMs, extra: { reasoning_effort: opts.effort ?? "low" } },
+        { maxTokens, timeoutMs: opts.timeoutMs ?? 20000, extra: { reasoning_effort: opts.effort ?? "low" } },
         viaGemini,
       );
       if (r.fuente === "respaldo") console.warn(`[llm-util] respaldo Gemini · motivo=${r.motivo} · ${r.ms}ms`);
