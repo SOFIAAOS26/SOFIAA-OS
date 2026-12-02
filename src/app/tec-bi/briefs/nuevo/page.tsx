@@ -143,7 +143,32 @@ export default function BriefCanvasPage() {
     setForm((prev) => ({ ...prev, assets: { ...prev.assets, [key]: val } }));
 
   const { score, desglose } = calcScore(form);
-  const canSubmit = score >= 40;
+
+  // Validación de campos marcados con * (antes el paso 1 avanzaba vacío y el email no se validaba)
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const stepErrors = (i: number): string[] => {
+    const e: string[] = [];
+    if (i === 0) {
+      if (!form.clienteId) e.push("Selecciona el área solicitante");
+      if (!form.titulo.trim()) e.push("El título es obligatorio");
+      if (!form.fechaLimite) e.push("La fecha límite es obligatoria");
+      else if (form.fechaLimite < today()) e.push("La fecha límite no puede estar en el pasado");
+      if (form.emailSolicitante.trim() && !EMAIL_RE.test(form.emailSolicitante.trim())) e.push("El email del solicitante no es válido");
+    }
+    if (i === 1) {
+      if (!form.objetivo.trim()) e.push("El objetivo es obligatorio");
+      if (!form.audiencia.trim()) e.push("La audiencia es obligatoria");
+    }
+    return e;
+  };
+  const [errores, setErrores] = useState<string[]>([]);
+  const goNext = () => {
+    const e = stepErrors(step);
+    setErrores(e);
+    if (e.length === 0) setStep((s) => Math.min(3, s + 1));
+  };
+  const allErrors = [...stepErrors(0), ...stepErrors(1)];
+  const canSubmit = score >= 40 && allErrors.length === 0;
 
   const STEPS = ["Identificación", "Contexto", "Assets", "Resumen"];
 
@@ -353,7 +378,7 @@ export default function BriefCanvasPage() {
 
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
-    if (!canSubmit || saving) return;
+    if (!canSubmit || saving) { setErrores(allErrors); return; }
     setSaving(true);
     try {
       const docRef = await createBrief({
@@ -471,9 +496,15 @@ export default function BriefCanvasPage() {
           ← Anterior
         </button>
 
+        {errores.length > 0 && (
+          <ul role="alert" style={{ color: RED, fontSize: 12, margin: "0 12px", paddingLeft: 16 }}>
+            {errores.map((e) => <li key={e}>{e}</li>)}
+          </ul>
+        )}
+
         {step < 3 ? (
           <button
-            onClick={() => setStep((s) => Math.min(3, s + 1))}
+            onClick={goNext}
             style={{
               padding: "11px 28px", borderRadius: 10, fontSize: 13, fontWeight: 700,
               border: "none", background: ACCENT, color: "#fff", cursor: "pointer",
