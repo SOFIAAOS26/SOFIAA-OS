@@ -46,11 +46,21 @@ async function getAction(workspaceId: string, actionId: string): Promise<HermesA
   return { id: snap.id, ...snap.data() } as HermesAction;
 }
 
-async function markEjecutando(workspaceId: string, actionId: string): Promise<void> {
-  await actionRef(workspaceId, actionId).update({
-    estado:     "ejecutando",
-    executedAt: Date.now(),
-    _updatedAt: FieldValue.serverTimestamp(),
+/**
+ * Reclama la acción de forma atómica: solo una petición puede pasar de
+ * "aprobada" a "ejecutando". Evita doble ejecución (doble clic, reintentos concurrentes).
+ */
+async function claimForExecution(workspaceId: string, actionId: string): Promise<boolean> {
+  const ref = actionRef(workspaceId, actionId);
+  return adminDb.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.get("estado") !== "aprobada") return false;
+    tx.update(ref, {
+      estado:     "ejecutando",
+      executedAt: Date.now(),
+      _updatedAt: FieldValue.serverTimestamp(),
+    });
+    return true;
   });
 }
 
@@ -212,8 +222,15 @@ export async function executeAction(
     console.warn("[HERMES][executor] THEMIS gate failed — ejecutando sin evaluación", actionId);
   }
 
-  // 4. Marcar como ejecutando
-  await markEjecutando(workspaceId, actionId);
+  // 4. Reclamar la acción (transacción) — si otra petición ya la tomó, abortar
+  const claimed = await claimForExecution(workspaceId, actionId);
+  if (!claimed) {
+    return {
+      exito:     false,
+      mensaje:   `Acción ${actionId} ya está en ejecución o cambió de estado`,
+      errorCode: "INVALID_STATE",
+    };
+  }
 
   // 5. Despachar
   let resultado: HermesResultado;
