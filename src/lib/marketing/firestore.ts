@@ -33,10 +33,17 @@ export async function createWorkspace(
 }
 
 export function subscribeWorkspaces(
-  cb: (list: SmmWorkspace[]) => void
+  cb: (list: SmmWorkspace[]) => void,
+  onError?: (err: Error) => void,
 ) {
-  return onSnapshot(workspacesCol(), (snap) =>
-    cb(snap.docs.map((d) => ({ id: d.id, ...d.data() } as SmmWorkspace)))
+  return onSnapshot(
+    workspacesCol(),
+    (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() } as SmmWorkspace))),
+    (err) => {
+      // Sin este callback un permission-denied dejaba la UI en "Cargando…" para siempre
+      console.error("[smm] subscribeWorkspaces:", err);
+      onError?.(err);
+    },
   );
 }
 

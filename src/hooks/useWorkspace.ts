@@ -42,7 +42,7 @@ export function useWorkspace() {
           localStorage.setItem(LS_KEY, list[0].id!);
         }
       }
-    });
+    }, () => setLoading(false));
     return () => unsub();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
