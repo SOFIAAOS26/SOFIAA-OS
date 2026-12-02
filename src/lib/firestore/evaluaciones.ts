@@ -49,12 +49,20 @@ async function recalcularAcumulados(
     const asignadoId = proy.asignadoId as string;
     const colTarget = tipo === "Interno" ? "empleados" : "proveedores";
 
-    // Obtener todas las evaluaciones de proyectos de este asignado
+    // Proyectos asignados a esta persona/proveedor
+    const proysSnap = await getDocs(
+      query(collection(db, "proyectos"), where("asignadoId", "==", asignadoId))
+    );
+    const proyIds = new Set(proysSnap.docs.map((d) => d.id));
+
+    // Evaluaciones del tipo, filtradas SOLO a los proyectos de este asignado
     const provSnap = await getDocs(
       query(collection(db, COL), where("tipo", "==", tipo))
     );
 
-    const evals = provSnap.docs.map((d) => d.data() as Evaluacion);
+    const evals = provSnap.docs
+      .map((d) => d.data() as Evaluacion)
+      .filter((e) => proyIds.has(e.proyectoId) && !!e.metricas);
 
     // Filtrar solo las del asignado (via proyectos)
     // Simplificado: calculamos promedio de todas las evaluaciones del mismo tipo por ahora
