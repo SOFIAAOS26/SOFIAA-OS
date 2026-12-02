@@ -131,7 +131,7 @@ function ExtensionCardUI({ block, isDark }: { block: ExtensionCardBlock; isDark?
         cursor: "pointer",
         transition: "transform 0.15s, box-shadow 0.15s",
       }}
-      onClick={() => router.push(block.path)}
+      onClick={() => { if (block.path.startsWith("/") && !block.path.startsWith("//")) router.push(block.path); }} // C-19
       onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(-1px)"; }}
       onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.transform = "translateY(0)"; }}
     >
@@ -203,7 +203,7 @@ function NexoCardBase({
       maxWidth: 420,
       marginTop: 6,
     }}
-    onClick={() => card.url && window.open(card.url, "_blank", "noopener")}
+    onClick={() => card.url && /^https:\/\//i.test(card.url) && window.open(card.url, "_blank", "noopener,noreferrer")} // C-19
     onMouseEnter={e => { if (card.url) (e.currentTarget as HTMLDivElement).style.borderLeftColor = accent; }}
     >
       {card.imageUrl ? (

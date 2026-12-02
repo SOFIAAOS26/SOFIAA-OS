@@ -291,7 +291,7 @@ function ExtensionCard({
   const router = useRouter();
   return (
     <div
-      onClick={() => router.push(path)}
+      onClick={() => { if (path.startsWith("/") && !path.startsWith("//")) router.push(path); }} // C-19
       style={{
         marginTop: 10, cursor: "pointer",
         background: isDark ? "rgba(255,255,255,0.05)" : "rgba(255,255,255,0.60)",

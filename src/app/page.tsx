@@ -765,10 +765,23 @@ export default function Home() {
       const navMatch = fullResponse.match(/\[NAVIGATE:([^\]]+)\]/);
       if (navMatch) {
         const dest = navMatch[1].trim();
-        if (dest.startsWith("/")) {
+        if (dest.startsWith("/") && !dest.startsWith("//")) {
           setPendingNav(dest);
         } else {
-          window.open(dest, "_blank", "noopener,noreferrer");
+          // C-19: el destino lo decide el modelo (y puede venir de contenido no confiable
+          // vía memoria N.E.X.O.). Solo https; fuera de la allowlist se pide confirmación.
+          let url: URL | null = null;
+          try { url = new URL(dest); } catch { url = null; }
+          const ALLOWED_HOSTS = [
+            "benjacobcurrutia.myportfolio.com", "www.linkedin.com", "linkedin.com",
+            "www.facebook.com", "facebook.com", "www.instagram.com", "instagram.com",
+          ];
+          if (
+            url && url.protocol === "https:" &&
+            (ALLOWED_HOSTS.includes(url.hostname) || window.confirm(`¿Abrir el sitio externo ${url.hostname}?`))
+          ) {
+            window.open(url.toString(), "_blank", "noopener,noreferrer");
+          }
         }
       }
     } catch (err) {
