@@ -7,7 +7,15 @@ import { useState, useEffect, useCallback } from "react";
 import { subscribeWorkspaces, createWorkspace } from "@/lib/marketing/firestore";
 import type { SmmWorkspace } from "@/lib/marketing/types";
 
-const LS_KEY = "smm_active_workspace";
+const LS_KEY   = "smm_active_workspace";
+// Evento para sincronizar todas las instancias del hook (layout + página) en la misma pestaña
+const WS_EVENT = "smm-workspace-change";
+
+function broadcast(id: string) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(LS_KEY, id);
+  window.dispatchEvent(new CustomEvent<string>(WS_EVENT, { detail: id }));
+}
 
 export function useWorkspace() {
   const [workspaces,        setWorkspaces]        = useState<SmmWorkspace[]>([]);
@@ -39,19 +47,25 @@ export function useWorkspace() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Escuchar cambios hechos por otra instancia del hook (p.ej. selector del layout)
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (id) setActiveWorkspaceId(id);
+    };
+    window.addEventListener(WS_EVENT, onChange);
+    return () => window.removeEventListener(WS_EVENT, onChange);
+  }, []);
+
   const selectWorkspace = useCallback((id: string) => {
     setActiveWorkspaceId(id);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(LS_KEY, id);
-    }
+    broadcast(id);
   }, []);
 
   const createAndSelect = useCallback(async (nombre: string, ownerEmail = "") => {
     const id = await createWorkspace({ nombre, ownerEmail, plan: "free" });
     setActiveWorkspaceId(id);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(LS_KEY, id);
-    }
+    broadcast(id);
     return id;
   }, []);
 
