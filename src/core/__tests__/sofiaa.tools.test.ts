@@ -9,16 +9,17 @@ describe("SOFIAA_TOOLS", () => {
     expect(SOFIAA_TOOLS.length).toBe(2);
   });
 
-  it('incluye "navigate" y "show_ui"', () => {
+  // C-27: navigate se excluyó intencionalmente de Function Calling (usa tokens [NAVIGATE:]).
+  it('incluye "request_capability" y "show_ui" (navigate excluido por diseño)', () => {
     const names = SOFIAA_TOOLS.map((t) => t.function.name);
-    expect(names).toContain("navigate");
+    expect(names).toContain("request_capability");
     expect(names).toContain("show_ui");
+    expect(names).not.toContain("navigate");
   });
 
-  it("navigate requiere destination e isExternal", () => {
-    const nav = SOFIAA_TOOLS.find((t) => t.function.name === "navigate")!;
-    expect(nav.function.parameters.required).toContain("destination");
-    expect(nav.function.parameters.required).toContain("isExternal");
+  it("request_capability requiere capability_id", () => {
+    const cap = SOFIAA_TOOLS.find((t) => t.function.name === "request_capability")!;
+    expect(cap.function.parameters.required).toContain("capability_id");
   });
 
   it("show_ui requiere type y payload", () => {

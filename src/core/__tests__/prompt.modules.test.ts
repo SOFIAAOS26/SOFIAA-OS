@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { assemblePrompt, MODULES } from "../../config/prompt.modules";
-import { resolveModules } from "../prompt.resolver";
+import { resolveModules, resolveExtensionPrompt } from "../prompt.resolver";
 import type { ModuleKey } from "../../config/prompt.modules";
 
 describe("MODULES — tokens mínimos", () => {
@@ -51,19 +51,24 @@ describe("resolveModules", () => {
     expect(modules).toContain("nav_core");
   });
 
-  it("ruta TEC BI → incluye módulo tec_bi", () => {
+  // C-27: desde v1.1.4 las extensiones NO se montan como ModuleKey; su prompt llega
+  // por resolveExtensionPrompt() (ExtensionRegistry). Los tests validan el contrato vigente.
+  it("ruta TEC BI → prompt de extensión resuelto por el registry", () => {
     const modules = resolveModules({ activePath: "/tec-bi/briefs", userMessage: "muéstrame los briefs" });
-    expect(modules).toContain("tec_bi");
+    expect(modules).not.toContain("tec_bi");
+    expect(resolveExtensionPrompt("/tec-bi/briefs")).toBeTruthy();
   });
 
-  it("ruta JP Memorial → incluye módulo jp_memorial", () => {
-    const modules = resolveModules({ activePath: "/jp-memorial", userMessage: "hola" });
-    expect(modules).toContain("jp_memorial");
+  it("ruta JP Memorial → prompt de extensión resuelto por el registry", () => {
+    expect(resolveExtensionPrompt("/jp-memorial")).toBeTruthy();
   });
 
-  it("ruta marketing → incluye módulo marketing", () => {
-    const modules = resolveModules({ activePath: "/marketing-sofia", userMessage: "clientes" });
-    expect(modules).toContain("marketing");
+  it("ruta marketing → prompt de extensión resuelto por el registry", () => {
+    expect(resolveExtensionPrompt("/marketing-sofia")).toBeTruthy();
+  });
+
+  it("chat general → sin prompt de extensión", () => {
+    expect(resolveExtensionPrompt("/")).toBeNull();
   });
 
   it("no retorna duplicados", () => {
