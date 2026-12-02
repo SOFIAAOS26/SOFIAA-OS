@@ -16,6 +16,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth }             from "@/contexts/AuthContext";
+import { auth }                from "@/lib/firebase";
 import PageGuard               from "@/components/tec-bii/PageGuard";
 import {
   subscribeBriefsV2,
@@ -249,9 +250,11 @@ function IAGeneratorModal({
     setLoading(true);
     setError(null);
     try {
+      // El ID token caduca a los 60 min: pedir uno vigente en cada llamada
+      const freshToken = (await auth.currentUser?.getIdToken()) ?? token;
       const res  = await fetch("/api/tec-bii/brief-gen", {
         method:  "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${freshToken}` },
         body:    JSON.stringify({ descripcion: text.trim() }),
       });
       const json = await res.json() as { success: boolean; brief?: Partial<BriefV2>; error?: string };
