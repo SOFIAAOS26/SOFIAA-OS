@@ -39,6 +39,13 @@ function initAdmin(): Firestore {
     initializeApp({ credential: cert(serviceAccount) }, "admin");
 
   _adminDb = getFirestore(app);
+  // Campos opcionales con valor undefined (workspaceId, clientName, sourceGoalId, boardId…)
+  // hacían fallar set()/update()/batch.set() con "Cannot use undefined as a Firestore value".
+  try {
+    _adminDb.settings({ ignoreUndefinedProperties: true });
+  } catch {
+    /* settings() ya aplicado en esta instancia (hot-reload) */
+  }
   return _adminDb;
 }
 
