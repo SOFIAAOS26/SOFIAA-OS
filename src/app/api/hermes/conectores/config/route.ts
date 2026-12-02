@@ -20,6 +20,16 @@ import {
   saveConnectorMetadata,
 }                                    from "@/lib/hermes/connector-secrets";
 
+// Solo se aceptan Incoming Webhooks oficiales de Slack (evita SSRF hacia hosts arbitrarios)
+function isSlackWebhook(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && u.hostname === "hooks.slack.com";
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
   // ── Auth ──────────────────────────────────────────────────────────────────
   const authHeader = req.headers.get("Authorization") ?? "";
@@ -52,6 +62,13 @@ export async function POST(req: NextRequest) {
   // ── Determinar si está configurado ───────────────────────────────────────
   const tieneToken   = Boolean(secrets.apiToken?.trim());
   const tieneWebhook = Boolean(secrets.webhookUrl?.trim());
+
+  if (tieneWebhook && !isSlackWebhook(secrets.webhookUrl!.trim())) {
+    return NextResponse.json(
+      { error: "Webhook inválido: debe ser https://hooks.slack.com/…" },
+      { status: 400 }
+    );
+  }
 
   const webhookConfigured =
     tipo === "monday_cloud" ? tieneToken :

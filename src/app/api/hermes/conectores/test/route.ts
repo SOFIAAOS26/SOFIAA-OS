@@ -17,6 +17,16 @@ import {
 
 const MONDAY_API = "https://api.monday.com/v2";
 
+// Solo se aceptan Incoming Webhooks oficiales de Slack (evita SSRF hacia hosts arbitrarios)
+function isSlackWebhook(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && u.hostname === "hooks.slack.com";
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
   // ── Auth ──────────────────────────────────────────────────────────────────
   const authHeader = req.headers.get("Authorization") ?? "";
@@ -96,7 +106,15 @@ export async function POST(req: NextRequest) {
         });
       }
 
+      if (!isSlackWebhook(webhookUrl)) {
+        return NextResponse.json({
+          ok:      false,
+          mensaje: "El webhook guardado no es un Incoming Webhook de Slack (https://hooks.slack.com/…).",
+        });
+      }
+
       const res = await fetch(webhookUrl, {
+        redirect: "error",
         method:  "POST",
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({
@@ -108,7 +126,7 @@ export async function POST(req: NextRequest) {
         const body = await res.text();
         return NextResponse.json({
           ok:      false,
-          mensaje: `Slack respondió con error ${res.status}: ${body}`,
+          mensaje: `Slack respondió con error ${res.status}: ${body.slice(0, 200)}`,
         });
       }
 
