@@ -153,6 +153,8 @@ export default function AlejandriaPage() {
         setUid(user.uid);
         const t = await user.getIdToken();
         setToken(t);
+      } else {
+        setLoading(false); // C-30: sin sesión el spinner quedaba infinito
       }
     });
   }, []);
@@ -179,9 +181,11 @@ export default function AlejandriaPage() {
     setSearching(true);
     setSearched(true);
     try {
+      // C-30: el ID token caduca a la hora; se pide uno vigente en cada búsqueda
+      const fresh = (await auth.currentUser?.getIdToken().catch(() => null)) ?? token;
       const res  = await fetch("/api/alejandria/search", {
         method:  "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${fresh}` },
         body:    JSON.stringify({ query: q, limit: 8 }),
       });
       const data = await res.json();
