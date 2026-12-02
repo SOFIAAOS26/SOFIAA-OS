@@ -133,8 +133,10 @@ service cloud.firestore {
       allow write: if request.auth != null && isAdmin();
 
       match /{sub}/{docId} {
-        allow read:  if request.auth != null;
-        allow write: if request.auth != null && isAdmin();
+        // hermes_connector_secrets guarda API tokens (Monday) y webhooks (Slack):
+        // solo el Admin SDK (servidor) debe leerlos/escribirlos.
+        allow read:  if request.auth != null && sub != "hermes_connector_secrets";
+        allow write: if request.auth != null && isAdmin() && sub != "hermes_connector_secrets";
       }
     }
 
