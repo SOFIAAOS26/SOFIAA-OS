@@ -62,6 +62,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Monday no firma los webhooks de board: se exige un secreto compartido en la URL
+  // (configurar el webhook como https://<app>/api/monday/webhook?secret=<MONDAY_WEBHOOK_SECRET>).
+  const webhookSecret = process.env.MONDAY_WEBHOOK_SECRET;
+  if (webhookSecret) {
+    if (req.nextUrl.searchParams.get("secret") !== webhookSecret) {
+      return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    }
+  } else if (process.env.NODE_ENV === "production") {
+    console.error("[Monday Webhook] MONDAY_WEBHOOK_SECRET no configurado — webhook bloqueado");
+    return NextResponse.json({ error: "Webhook no configurado" }, { status: 503 });
+  }
+
   let body: MondayWebhookEvent & { challenge?: string };
   try {
     body = await req.json() as MondayWebhookEvent & { challenge?: string };
