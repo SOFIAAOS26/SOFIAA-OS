@@ -4,6 +4,8 @@
  * Si MONDAY_ENABLED=false (o la API no responde), falla silenciosamente.
  */
 
+import { getAuth } from "firebase/auth";
+
 export function useMondaySync() {
   const push = async (payload: {
     type: "brief" | "proyecto";
@@ -15,9 +17,11 @@ export function useMondaySync() {
     valorEstimado?: number;
   }) => {
     try {
+      const token = await getAuth().currentUser?.getIdToken();
+      if (!token) return;
       await fetch("/api/monday/push", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload),
       });
     } catch {

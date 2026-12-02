@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pushBriefToMonday, pushProyectoToMonday } from "@/lib/monday/sync";
 import { adminDb } from "@/lib/firebase-admin";
+import { getAuthedUser } from "@/lib/server-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ skipped: true, reason: "MONDAY_ENABLED=false" });
   }
 
+  if (!(await getAuthedUser(req))) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
   let payload: PushPayload;
   try {
     payload = await req.json() as PushPayload;
@@ -33,6 +38,9 @@ export async function POST(req: NextRequest) {
   }
 
   const { type, docId, titulo, estado, tipoProyecto, fechaLimite, valorEstimado } = payload;
+  if ((type !== "brief" && type !== "proyecto") || !docId || !titulo?.trim()) {
+    return NextResponse.json({ error: "type, docId y titulo son requeridos" }, { status: 400 });
+  }
 
   try {
     const result = type === "brief"
