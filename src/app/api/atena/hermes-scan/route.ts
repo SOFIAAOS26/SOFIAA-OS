@@ -70,7 +70,9 @@ export async function GET(req: NextRequest) {
   const authHeader = req.headers.get("Authorization") ?? "";
   const provided   = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
 
-  if (secret && provided !== secret) {
+  // Fail-closed: sin CRON_SECRET configurado el endpoint queda cerrado
+  // (antes cualquiera podía encolar acciones para cualquier uid/workspace).
+  if (!secret || provided !== secret) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
