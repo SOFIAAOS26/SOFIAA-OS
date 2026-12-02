@@ -93,11 +93,15 @@ export class ExtensionRegistry {
    */
   resolve(pathname: string): ResolvedExtension {
     // Filtrar todas las extensiones que coinciden con el prefijo
-    const candidates = this.extensions.filter((e) =>
-      pathname.startsWith(e.manifest.routePrefix)
-    );
-
-    if (candidates.length === 0) return null;
+    // C-25: límite de segmento ("/tec-bi" ya no captura "/tec-bii") y, entre ids
+    // distintos, gana el prefijo más largo (no la semver más alta).
+    const matches = this.extensions.filter((e) => {
+      const p = e.manifest.routePrefix;
+      return pathname === p || pathname.startsWith(p.endsWith("/") ? p : p + "/");
+    });
+    if (matches.length === 0) return null;
+    const longest    = Math.max(...matches.map((e) => e.manifest.routePrefix.length));
+    const candidates = matches.filter((e) => e.manifest.routePrefix.length === longest);
 
     // Si solo hay una, evitar la lógica de versiones
     const ext =
