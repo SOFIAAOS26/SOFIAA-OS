@@ -184,6 +184,9 @@ function EvaluacionModal({ onClose, onSave, proyectos }: { onClose: () => void; 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.proyectoId.trim()) return setError("El ID del proyecto es requerido");
+    if (!form.fecha || !Number.isFinite(new Date(`${form.fecha}T12:00:00`).getTime())) {
+      return setError("La fecha de la evaluación es inválida");
+    }
     setSaving(true); setError(null);
     try { await onSave(form); onClose(); }
     catch { setError("No se pudo guardar. Intenta de nuevo."); }
@@ -343,7 +346,8 @@ export default function EvaluacionesPage() {
       cumplimientoTiempo: form.cumplimientoTiempo,
       numeroDVersiones:   form.numeroDVersiones,
       feedback:           form.feedback,
-      fecha:              new Date(form.fecha).getTime(),
+      // Mediodía local: new Date("YYYY-MM-DD") es medianoche UTC → en MX se muestra el día anterior
+      fecha:              new Date(`${form.fecha}T12:00:00`).getTime(),
       ...(form.tipo === "Interno" && form.horasNormales > 0 ? {
         datosInternos: { horasNormales: form.horasNormales, horasExtra: form.horasExtra },
       } : {}),
