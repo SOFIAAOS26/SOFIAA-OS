@@ -23,6 +23,8 @@ const PROTECTED_ROUTES: Record<string, string[]> = {
   // "user" puede ver /tec-bi/briefs; "coordinador" no existe como Rol.
   "/tec-bi":          ["director", "admin", "user"],
   "/marketing-sofia": ["admin", "estratega", "ejecutivo"],
+  // B-23: PROMETEO opera sobre los mismos smm_workspaces que Marketing Sofia
+  "/prometeo":        ["admin", "estratega", "ejecutivo"],
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────
@@ -88,5 +90,7 @@ export const config = {
     "/tec-bi/:path+",
     "/marketing-sofia",
     "/marketing-sofia/:path+",
+    "/prometeo",
+    "/prometeo/:path+",
   ],
 };
