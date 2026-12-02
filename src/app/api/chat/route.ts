@@ -401,7 +401,11 @@ export async function POST(req: NextRequest) {
   let alejandriaBlock   = "";
   let alejandriaNodeIds: string[] = [];
   const alejandriaQuery = lastUserMsg?.content ?? "";
-  if (userId && userId !== "anonymous" && isAlejandriaQuery(alejandriaQuery)) {
+  // C-02 (DEC-013): ningún dato de ingeniería entra al contexto del modelo.
+  // La inyección de ALEJANDRÍA en el chat queda deshabilitada salvo bandera explícita
+  // de entorno controlado (nunca en producción). La consulta sigue disponible en /alejandria.
+  const ALEJANDRIA_IN_CHAT = process.env.SOFIAA_ALEJANDRIA_IN_CHAT === "true" && process.env.NODE_ENV !== "production";
+  if (ALEJANDRIA_IN_CHAT && userId && userId !== "anonymous" && isAlejandriaQuery(alejandriaQuery)) {
     try {
       const alejandriaNodes = await getAlejandriaContext(userId, alejandriaQuery);
       alejandriaBlock    = buildAlejandriaBlock(alejandriaNodes);
