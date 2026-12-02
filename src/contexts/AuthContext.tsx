@@ -56,12 +56,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setProfile(data);
             setRoleCookie(data.rol); // ← Edge Middleware RBAC
           } else {
-            setProfile({ nombre: u.email ?? "Usuario", rol: "vp" });
-            setRoleCookie("vp");
+            setProfile({ nombre: u.email ?? "Usuario", rol: "user" }); // C-20: rol mínimo por defecto
+            setRoleCookie("user");
           }
         } catch {
-          setProfile({ nombre: u.email ?? "Usuario", rol: "vp" });
-          setRoleCookie("vp");
+          setProfile({ nombre: u.email ?? "Usuario", rol: "user" }); // C-20: rol mínimo por defecto
+          setRoleCookie("user");
         }
       } else {
         setProfile(null);
