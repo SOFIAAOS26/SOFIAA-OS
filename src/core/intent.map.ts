@@ -39,7 +39,7 @@ export const INTENT_PATTERNS: IntentPattern[] = [
     patterns: [
       /cómo (puedo |me puedo )?(contactar|comunicar|llegar|escribir|hablar) (con|a) (abrahan|ustedes|el equipo)/i,
       /dónde (encuentro|puedo encontrar) (a abrahan|el contacto|las redes)/i,
-      /instagram|linkedin|facebook|portfolio|redes (sociales)?/i,
+      /instagram|linkedin|facebook|portfolio|\bredes\b/i,
       /quiero (hablar|escribirle|contactar)/i,
       /me puedes (dar|pasar) (el |su )?(contacto|correo|número|instagram|linkedin)/i,
     ],
@@ -67,7 +67,7 @@ export const INTENT_PATTERNS: IntentPattern[] = [
     patterns: [
       /diferencia (entre|de)/i,
       /comparar|comparación/i,
-      /versus|vs\.?|contra/i,
+      /\b(versus|vs\.?|contra)\b/i, // C-26: "contra" ya no coincide con "contraseña"/"contrato"
       /(pascall|berryworks|sofiaa) (vs|versus|o|contra)/i,
       /cuál (es la diferencia|se diferencia)/i,
       /en qué se (diferencia|distingue)/i,
@@ -95,7 +95,7 @@ export const INTENT_PATTERNS: IntentPattern[] = [
     weight: 8,
     patterns: [
       /llévame|muéstrame (la |el )?(página|sección)/i,
-      /ir a|abre (la |el )?/i,
+      /\bir a\b|\babre\b/i, // C-26: "ir a" coincidía con "elegir a", "decir algo", "sugerir alguna"
       /ver (los |las )?(servicios|proyectos|portafolio)/i,
       /quiero ver/i,
     ],
