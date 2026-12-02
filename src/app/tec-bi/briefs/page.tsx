@@ -31,7 +31,18 @@ const ESTADO_STYLE: Record<EstadoBrief, { bg: string; color: string }> = {
   "Cancelado":     { bg: "rgba(142,142,147,0.12)", color: "#8E8E93" },
 };
 
-const today = () => new Date().toISOString().split("T")[0];
+/** Fecha → "YYYY-MM-DD" en hora LOCAL (toISOString usa UTC y en MX desfasa un día después de las 18:00) */
+const toInputDate = (v: unknown): string => {
+  const d = v instanceof Date
+    ? v
+    : (v as { toDate?: () => Date } | null)?.toDate?.() ?? (v ? new Date(v as string) : null);
+  if (!d || isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+/** "YYYY-MM-DD" → Date a mediodía local (new Date("YYYY-MM-DD") se interpreta como UTC) */
+const fromInputDate = (s: string) => new Date(`${s}T12:00:00`);
+const today = () => toInputDate(new Date());
 
 const EMPTY_FORM = {
   clienteId: "", titulo: "", tipoProyecto: "Spot Publicitario" as TipoProyecto,
@@ -110,7 +121,9 @@ export default function BriefsPage() {
       clienteId: b.clienteId, titulo: b.titulo,
       tipoProyecto: b.tipoProyecto, descripcion: b.descripcion ?? "",
       requisitos: b.requisitosTecnicos ?? "", referencias: b.referencias ?? "",
-      fechaSolicitud: today(), fechaLimite: "",
+      // Antes se sobrescribía fechaSolicitud con hoy y fechaLimite con "" al editar
+      fechaSolicitud: toInputDate(b.fechaSolicitud) || today(),
+      fechaLimite: toInputDate(b.fechaLimite),
       estado: b.estado,
     });
     setEntregables(b.entregables?.length ? b.entregables : [""]);
@@ -131,8 +144,8 @@ export default function BriefsPage() {
         entregables: entregablesLimpios,
         requisitosTecnicos: form.requisitos,
         referencias: form.referencias,
-        fechaSolicitud: new Date(form.fechaSolicitud),
-        fechaLimite: new Date(form.fechaLimite),
+        fechaSolicitud: fromInputDate(form.fechaSolicitud),
+        fechaLimite: fromInputDate(form.fechaLimite),
         estado: form.estado,
       };
       if (editing?.id) { await updateBrief(editing.id, payload); showToast("Brief actualizado"); }
