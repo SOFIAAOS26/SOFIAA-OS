@@ -17,7 +17,6 @@ import { db, auth }             from "@/lib/firebase";
 import { onAuthStateChanged }   from "firebase/auth";
 import {
   collection,
-  addDoc,
   writeBatch,
   doc,
 }                               from "firebase/firestore";
@@ -210,7 +209,21 @@ export default function NuevoProyectoPage() {
         return;
       }
 
-      setGenerated(data.generated ?? null);
+      // El LLM puede omitir arrays: sin normalizar, el preview hace .map() sobre undefined y la página cae
+      const g = data.generated;
+      if (!g || !g.charter) {
+        setError("La IA devolvió un plan incompleto. Intenta de nuevo.");
+        setStep("form");
+        return;
+      }
+      setGenerated({
+        ...g,
+        charter:      { ...g.charter, ctq: Array.isArray(g.charter.ctq) ? g.charter.ctq : [] },
+        hitos:        Array.isArray(g.hitos)        ? g.hitos        : [],
+        riesgos:      Array.isArray(g.riesgos)      ? g.riesgos      : [],
+        amefInicial:  Array.isArray(g.amefInicial)  ? g.amefInicial  : [],
+        kaizenEvents: Array.isArray(g.kaizenEvents) ? g.kaizenEvents : [],
+      });
       setStep("preview");
     } catch {
       setError("Error de red al conectar con ATENA.");
@@ -229,8 +242,11 @@ export default function NuevoProyectoPage() {
       const fechaFin  = now + meses * 30 * 24 * 60 * 60 * 1000;
 
       // 1. Crear ProjectCharter
-      const charterRef = await addDoc(
-        collection(db, atenaPath(uid, "proyectos")),
+      // Charter y entidades hijas en UN solo batch: si algo falla no queda un charter huérfano
+      const batch      = writeBatch(db);
+      const charterRef = doc(collection(db, atenaPath(uid, "proyectos")));
+      batch.set(
+        charterRef,
         {
           nombre:        form.nombre,
           objetivoSMART: generated.charter.objetivoSMART,
@@ -259,8 +275,7 @@ export default function NuevoProyectoPage() {
 
       const proyectoId = charterRef.id;
 
-      // 2. Batch: hitos + riesgos + amef + kaizen
-      const batch = writeBatch(db);
+      // 2. Mismo batch: hitos + riesgos + amef + kaizen
 
       generated.hitos.forEach((h) => {
         const r = doc(collection(db, atenaPath(uid, "hitos")));
