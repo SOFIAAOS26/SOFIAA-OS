@@ -661,7 +661,10 @@ export async function POST(req: NextRequest) {
       ];
       const r = await chatConRespaldo(labMsgs, { maxTokens: llmRequest.max_tokens, timeoutMs: 40000 }, async () => LAB_MISS);
 
-      if (r.fuente === "lab" && r.texto.trim().length > 0) {
+      // Si el gateway devuelve un mensaje de mantenimiento/recovery, se trata como miss.
+      const LAB_RECOVERY_RE = /proceso de recuperaci|sistema.*mantenimiento|sistema.*no disponible|inténtalo de nuevo|intentalo de nuevo/i;
+      const labOk = r.fuente === "lab" && r.texto.trim().length > 0 && !LAB_RECOVERY_RE.test(r.texto);
+      if (labOk) {
         tracer.log("lab_hit", "ok", "info", { ms: r.ms });
         bus.dispatch("stream_finished", {
           response: r.texto,
@@ -693,7 +696,7 @@ export async function POST(req: NextRequest) {
         });
       }
       tracer.log("lab_miss", "skipped", "info", {
-        motivo: r.fuente === "lab" ? "respuesta_vacia" : r.motivo,
+        motivo: r.fuente === "lab" ? (LAB_RECOVERY_RE.test(r.texto) ? "gateway_recovery" : "respuesta_vacia") : r.motivo,
         estado: r.estado,
         ms:     r.ms,
       });
